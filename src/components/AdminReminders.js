@@ -19,9 +19,25 @@ export default function AdminReminders({ token, onAuthFail }) {
   const [due, setDue] = useState(null);
   const [sending, setSending] = useState(false);
   const [msg, setMsg] = useState('');
+  const [dg, setDg] = useState(null);
+  const [dgBusy, setDgBusy] = useState('');
+  const [dgMsg, setDgMsg] = useState('');
   const post = (action) => fetch('/api/data?route=admin/nudges', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) }).then((r) => r.json());
   const checkDue = () => post('preview').then((x) => x.success && setDue(x.result)).catch(() => {});
-  useEffect(() => { checkDue(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  const checkDg = () => post('digest-preview').then((x) => x.success && setDg(x.result)).catch(() => {});
+  useEffect(() => { checkDue(); checkDg(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dgAct = async (action) => {
+    setDgBusy(action); setDgMsg('');
+    try {
+      const x = await post(action);
+      if (!x.success) setDgMsg(x.error || 'Could not do that.');
+      else if (action === 'digest-test') setDgMsg(`A test newsletter is on its way to ${x.sentTo}. Check the inbox and spam.`);
+      else { const r = x.result || {}; setDgMsg(r.skipped ? `Not sent: ${r.skipped}.` : r.failed ? 'The email service refused the batch. Check the Resend key and sender address in Vercel.' : `Sent ${r.sent} newsletter${r.sent === 1 ? '' : 's'}.${r.waiting ? ` ${r.waiting} more go out on the next run.` : ''}`); }
+      checkDg();
+      fetch(`/api/data?route=admin/nudges&range=${range}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()).then((y) => y.success && setEm(y)).catch(() => {});
+    } catch { setDgMsg('Could not reach the server.'); }
+    setDgBusy('');
+  };
   const sendNow = async () => {
     setSending(true); setMsg('');
     try {
@@ -84,6 +100,24 @@ export default function AdminReminders({ token, onAuthFail }) {
           <div className="adm-tscroll"><table className="adm-dtable"><thead><tr><th>Email</th><th>Sent</th><th>Clicked</th><th>Came back</th></tr></thead>
             <tbody>{em.steps.map((x) => <tr key={x.step}><td>{EMAIL_STEP[x.step - 1]}</td><td>{fmtN(x.sent)}</td><td>{fmtN(x.clicked)}{x.sent ? ` (${pct(x.clicked, x.sent)})` : ''}</td><td>{fmtN(x.returned)}{x.sent ? ` (${pct(x.returned, x.sent)})` : ''}</td></tr>)}</tbody></table></div>
           {em.recent.length > 0 && <div style={{ marginTop: 12 }}>{em.recent.map((r, i) => <div key={i} className="adm-inline pad" style={{ justifyContent: 'space-between' }}><span><b>{r.name}</b> · email {r.step}{r.returned ? ' · came back' : r.clicked ? ' · clicked' : ''}</span><small>{ago(r.at)}</small></div>)}</div>}
+        </section>
+      )}
+      {em && em.digest && (
+        <section className="adm-card">
+          <h2>Weekly newsletter</h2>
+          <p className="adm-note" style={{ marginTop: 0 }}>Every Sunday at 5pm each student who is not a partner gets 3 blog posts picked for them: two matched to their exam or student type, and one study-tips or career read. Nobody gets the same post twice, and a student gets at most one a week. Anyone who unsubscribes stops getting it.</p>
+          <div className="adm-inline pad" style={{ gap: 12, flexWrap: 'wrap' }}>
+            <button className="adm-btn-ghost" disabled={!!dgBusy} onClick={() => dgAct('digest-test')}>{dgBusy === 'digest-test' ? 'Sending…' : 'Send me a test'}</button>
+            <button className="adm-btn" disabled={!!dgBusy || !dg || !(dg.due > 0)} onClick={() => dgAct('digest-send')}>{dgBusy === 'digest-send' ? 'Sending…' : "Send this week's newsletter now"}</button>
+            <span>{dg ? (dg.skipped && !dg.due ? `Not ready: ${dg.skipped}` : dg.due ? `${dg.due} students have not had this week's newsletter yet` : 'Everyone has had this week\'s newsletter') : 'Checking…'}</span>
+          </div>
+          {dgMsg && <p className="adm-note">{dgMsg}</p>}
+          <div className="adm-grid adm-stats">
+            <div className="adm-stat"><div className="adm-stat-val">{fmtN(em.digest.sent)}</div><div className="adm-stat-label">Newsletters sent</div></div>
+            <div className="adm-stat"><div className="adm-stat-val">{fmtN(em.digest.clicked)}</div><div className="adm-stat-label">Students who opened an article ({pct(em.digest.clicked, em.digest.sent)})</div></div>
+            <div className="adm-stat"><div className="adm-stat-val">{fmtN(em.digest.clicks)}</div><div className="adm-stat-label">Article clicks</div></div>
+          </div>
+          {em.digest.topPosts.length > 0 && <div style={{ marginTop: 12 }}>{em.digest.topPosts.map((t) => <div key={t.id} className="adm-inline pad" style={{ justifyContent: 'space-between' }}><span>{t.id.replace(/-/g, ' ')}</span><small>{t.clicks} click{t.clicks === 1 ? '' : 's'}</small></div>)}</div>}
         </section>
       )}
       <section className="adm-card">

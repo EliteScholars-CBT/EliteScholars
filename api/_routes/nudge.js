@@ -2,7 +2,8 @@
 //   GET /api/data?route=mail/nudge&op=go&e=&s=&t=     tracked button in the email: logs the click, then opens the app
 //   GET /api/data?route=mail/nudge&op=preview&code=   ONE-TIME: sends all three emails to the owner so they can be checked
 //   GET /api/data?route=admin/nudges&range=           admin numbers for Admin → Reminders (today, week, month, lastmonth, year, all)
-//   POST /api/data?route=admin/nudges {action: preview|send}   who is due now / send the due emails now (same rules and 24-hour limit)
+//   GET  /api/data?route=mail/nudge&op=dg&e=&p=&t=    tracked article link in the weekly newsletter
+//   POST /api/data?route=admin/nudges {action: preview|send|digest-preview|digest-test|digest-send}   who is due / send now (same rules and limits)
 import crypto from "crypto";
 import { sendOk, sendErr, setCors, readBody } from "../_helpers/response.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
@@ -10,6 +11,7 @@ import { tokenOk } from "./admin.js";
 import { sendHtml } from "../_helpers/mail.js";
 import { buildNudge, clickToken, STEPS, runEmailNudges } from "../_helpers/emailNudges.js";
 import { resolvePeriod } from "../_helpers/periods.js";
+import { runWeeklyDigest, sendDigestTest, digestToken } from "../_helpers/weeklyDigest.js";
 
 const SITE = (process.env.SITE_URL || process.env.APP_ORIGIN || "https://elitescholars.site").replace(/\/$/, "");
 const OWNER = "michaelokpegboro@gmail.com";
@@ -29,6 +31,16 @@ export default async function handler(req, res) {
     if (ok && supabaseEnabled()) { try { await getSupabase().from("events").insert({ type: "nudge_click", email: e, payload: { step } }); } catch { /* log only */ } }
     res.setHeader("Cache-Control", "no-store");
     return res.redirect(302, `${SITE}/app?ne=${ok ? step : 0}`);
+  }
+
+  // tracked link in the weekly newsletter: logs the click, then opens the article
+  if (route === "mail/nudge" && q.op === "dg") {
+    const e = String(q.e || "").toLowerCase(), post = String(q.p || "");
+    const ok = isEmail(e) && /^[a-z0-9-]{3,140}$/.test(post) && same(String(q.t || ""), digestToken(e, post));
+    if (ok && supabaseEnabled()) { try { await getSupabase().from("events").insert({ type: "digest_click", email: e, payload: { post } }); } catch { /* log only */ } }
+    res.setHeader("Cache-Control", "no-store");
+    const cat = /^[a-z-]{2,30}$/.test(String(q.c || "")) ? String(q.c) : "";
+    return res.redirect(302, ok && cat ? `${SITE}/blog/${cat}/${post}.html?utm_source=newsletter` : `${SITE}/blog/`);
   }
 
   if (route === "mail/nudge" && q.op === "preview") {
@@ -66,6 +78,20 @@ export default async function handler(req, res) {
         await sb.from("settings").upsert({ key: "nudge_run_lock", value: {}, updated_at: new Date().toISOString() }, { onConflict: "key" });
         return sendOk(res, { result: await runEmailNudges() });
       }
+      if (act === "digest-preview") return sendOk(res, { result: await runWeeklyDigest({ force: true, dryRun: true }) });
+      if (act === "digest-test") {
+        const { data: lock } = await sb.from("settings").select("updated_at").eq("key", "digest_test_lock").maybeSingle();
+        if (lock && Date.now() - new Date(lock.updated_at).getTime() < 30000) return sendErr(res, "Wait a few seconds before sending another test.");
+        await sb.from("settings").upsert({ key: "digest_test_lock", value: {}, updated_at: new Date().toISOString() }, { onConflict: "key" });
+        const r = await sendDigestTest(OWNER);
+        return r.ok ? sendOk(res, { sentTo: OWNER }) : sendErr(res, `Test not sent: ${r.error}`);
+      }
+      if (act === "digest-send") {
+        const { data: lock } = await sb.from("settings").select("updated_at").eq("key", "digest_run_lock").maybeSingle();
+        if (lock && Date.now() - new Date(lock.updated_at).getTime() < 90000) return sendErr(res, "A send just started. Wait a minute and check the numbers.");
+        await sb.from("settings").upsert({ key: "digest_run_lock", value: {}, updated_at: new Date().toISOString() }, { onConflict: "key" });
+        return sendOk(res, { result: await runWeeklyDigest({ force: true }) });
+      }
       return sendErr(res, "Unknown action.");
     }
     const per = resolvePeriod(q.range || "week"), since = per.since;
@@ -95,8 +121,19 @@ export default async function handler(req, res) {
     const names = {};
     const em = [...new Set(recent.map((r) => r.email))];
     if (em.length) { const { data } = await sb.from("profiles").select("email,first_name,last_name,username").in("email", em); (data || []).forEach((p) => { names[p.email] = `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.username || p.email; }); }
+    const dg = [];
+    for (let from = 0; from < 10000; from += 1000) {
+      const { data } = await sb.from("events").select("type,email,payload,created_at").in("type", ["digest_sent", "digest_click"]).gte("created_at", since).lte("created_at", per.until).order("created_at", { ascending: false }).range(from, from + 999);
+      if (!data || !data.length) break;
+      dg.push(...data);
+      if (data.length < 1000) break;
+    }
+    const dSent = dg.filter((r) => r.type === "digest_sent"), dClick = dg.filter((r) => r.type === "digest_click");
+    const byPost = {};
+    dClick.forEach((r) => { const id = r.payload && r.payload.post; if (id) byPost[id] = (byPost[id] || 0) + 1; });
+    const digest = { sent: dSent.length, clicked: new Set(dClick.map((r) => r.email)).size, clicks: dClick.length, topPosts: Object.entries(byPost).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ id, clicks: n })) };
     return sendOk(res, {
-      range: per.key, label: per.label,
+      range: per.key, label: per.label, digest,
       totals: { sent: steps.reduce((a, s) => a + s.sent, 0), people: sentTo.size, clicked: clickedAny.size, recovered: recovered.size, optedOut, inSequence: inSequence || 0, finished: finished || 0 },
       steps: steps.map((s) => ({ step: s.step, sent: s.sent, clicked: s.clicked.size, returned: s.returned.size })),
       recent: recent.map((r) => { const k = `${r.email}:${r.payload && r.payload.step}`; return { at: r.created_at, name: names[r.email] || r.email, step: Number(r.payload && r.payload.step), clicked: clickedKey.has(k), returned: retKey.has(k) }; }),
