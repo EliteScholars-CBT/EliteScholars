@@ -16,12 +16,12 @@
     "start": "react-scripts start",
     "build": "DISABLE_ESLINT_PLUGIN=true CI=false react-scripts build",
     "obfuscate": "javascript-obfuscator build/static/js --output build/static/js --compact true --string-array true --rotate-string-array true --string-array-threshold 0.75 --dead-code-injection false --self-defending true --disable-console-output true",
-    "build:prod": "node scripts/build-blog.js && react-scripts build && npm run obfuscate",
+    "build:prod": "node scripts/build-blog.js && node scripts/build-newsletter-index.js && react-scripts build && npm run obfuscate",
     "test": "react-scripts test --env=jsdom",
     "eject": "react-scripts eject",
-    "prebuild": "node scripts/build-blog.js",
+    "prebuild": "node scripts/build-blog.js && node scripts/build-newsletter-index.js",
     "postbuild": "node scripts/optimize-build.js",
-    "blog": "node scripts/build-blog.js"
+    "blog": "node scripts/build-blog.js && node scripts/build-newsletter-index.js"
   },
   "devDependencies": {
     "eslint-plugin-react-hooks": "^4.6.2",

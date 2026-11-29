@@ -6,6 +6,7 @@ import { getSupabase, supabaseEnabled } from "./supabase.js";
 import { pushToEmails, pushEnabled } from "./push.js";
 import { lagosDay } from "./access.js";
 import { runEmailNudges } from "./emailNudges.js";
+import { runWeeklyDigest } from "./weeklyDigest.js";
 
 const DAY = 86400000;
 const pick = (arr, n) => arr[Math.abs(n) % arr.length];
@@ -24,8 +25,11 @@ function message(slot, { name, streak, idle }, seed) {
 export async function runStudyReminders(slot) {
   let emailNudges = null;
   { try { emailNudges = await runEmailNudges(); } catch (e) { emailNudges = { error: String(e?.message || e) }; } }
+  // The weekly newsletter goes out in the 5pm run (Sunday, with a Monday catch-up); it sends at most one per student per week
+  let digest = null;
+  if (slot === "evening") { try { digest = await runWeeklyDigest(); } catch (e) { digest = { error: String(e?.message || e) }; } }
   const r = await runPush(slot);
-  return emailNudges ? { ...r, emailNudges } : r;
+  return { ...r, ...(emailNudges ? { emailNudges } : {}), ...(digest ? { digest } : {}) };
 }
 
 async function runPush(slot) {
