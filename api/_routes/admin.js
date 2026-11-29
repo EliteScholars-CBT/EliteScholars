@@ -103,7 +103,7 @@ function resolveRange(q, earliestMs) {
     from = Date.UTC(y, m - 1, 1) - H; to = Math.min(now, Date.UTC(y, m, 1) - H - 1);
     label = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   }
-  else if (r === "thisyear") { from = parseDay(`${lagosISO(now).slice(0, 4)}-01-01`); label = "This year"; }
+  else if (r === "thisyear") { from = Math.max(parseDay(`${lagosISO(now).slice(0, 4)}-01-01`), earliestMs ? dayStart(earliestMs) : 0); label = "This year"; } // never wider than All time
   else if (/^year:\d{4}$/.test(r)) {
     const y = Number(r.slice(5)); from = Date.UTC(y, 0, 1) - H; to = Math.min(now, Date.UTC(y + 1, 0, 1) - H - 1); label = String(y);
   }

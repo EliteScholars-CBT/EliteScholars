@@ -26,7 +26,7 @@ export function resolvePeriod(key, now = Date.now()) {
     const prev = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - 2, 1));
     from = Date.UTC(prev.getUTCFullYear(), prev.getUTCMonth(), 1) - H; to = first - 1; label = "Last month";
   }
-  else if (k === "year") { from = parseDay(`${t.slice(0, 4)}-01-01`); label = "This year"; }
+  else if (k === "year") { from = Math.max(parseDay(`${t.slice(0, 4)}-01-01`), parseDay(ALL_FROM)); label = "This year"; } // never wider than All time (and no empty months before the data began)
   else if (k === "all") { from = parseDay(ALL_FROM); label = "All time"; }
   if (from > to) from = to - D;
   // the period to compare with (same days last week, same days of last month, ...). None for This year and All time.
@@ -39,5 +39,5 @@ export function resolvePeriod(key, now = Date.now()) {
     const pf = Date.UTC(m0.getUTCFullYear(), m0.getUTCMonth(), 1) - H;
     prev = [pf, k === "month" ? Math.min(pf + span, from - 1) : from - 1];
   }
-  return { key: k, label, from, to, since: new Date(from).toISOString(), until: new Date(to).toISOString(), prev: prev && { from: prev[0], to: prev[1], since: new Date(prev[0]).toISOString(), until: new Date(prev[1]).toISOString() }, keys: dayKeys(from, to), lagosDay: (iso) => lagosISO(new Date(iso).getTime()).slice(0, 10) };
+  return { key: k, label, from, to, since: new Date(from).toISOString(), until: new Date(to).toISOString(), prev: prev && { from: prev[0], to: prev[1], since: new Date(prev[0]).toISOString(), until: new Date(prev[1]).toISOString() }, keys: dayKeys(from, to, k === "all" ? 1100 : 400), lagosDay: (iso) => lagosISO(new Date(iso).getTime()).slice(0, 10) };
 }
