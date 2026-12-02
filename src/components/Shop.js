@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Book3D from './Book3D';
+import '../styles/book.css';
 import { ACHIEVEMENTS } from '../utils/constants';
 import { loadAchievements, saveAchievements } from '../utils/storage';
 import { getPremiumData } from '../utils/premium';
@@ -44,6 +47,8 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
   const [loadingShop, setLoadingShop]             = useState(true);
   const [buying, setBuying]                       = useState('');
   const [buyErr, setBuyErr]                       = useState('');
+  const nav = useNavigate();
+  const [owned, setOwned]                         = useState({}); // bookId -> true
 
   // Pay in-app (Flutterwave); fall back to the old external link if that fails.
   const buyItem = async (item) => {
@@ -74,6 +79,14 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
       .catch(() => {})
       .finally(() => setLoadingShop(false));
   }, []);
+
+  // ── Books this account already owns ──
+  useEffect(() => {
+    if (!userEmail) return;
+    fetch('/api/data?route=library/list').then((r) => r.json()).then((j) => {
+      if (j && j.success) setOwned(Object.fromEntries((j.books || []).map((b) => [b.id, true])));
+    }).catch(() => {});
+  }, [userEmail]);
 
   // ── Check server-side pro status ───────────────────────────────────────
   useEffect(() => {
@@ -110,7 +123,8 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
 
 
 
-  const regularItems = shopItems.filter((i) => !i.isPremium);
+  const bookItems    = shopItems.filter((i) => i.kind === 'book');
+  const regularItems = shopItems.filter((i) => !i.isPremium && i.kind !== 'book');
   const categories   = [...new Set(regularItems.map((i) => i.category))];
 
 
@@ -139,6 +153,38 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
         </div>
 
         <GroupPlans userEmail={userEmail} name={name} pricing={pricing} />
+
+        {/* ── Books: look inside in 3D, buy, and read in the app ── */}
+        {bookItems.length > 0 && (
+          <div className="shop-category-section">
+            <div className="shop-category-label"><Icon name="bookOpen" size={15} /> Books</div>
+            <div className="shop-grid">
+              {bookItems.map((b) => (
+                <div
+                  key={b.id}
+                  role="button"
+                  tabIndex={0}
+                  className="shop-item-card"
+                  onClick={() => nav(owned[b.bookId] ? `/read/${b.bookId}` : `/shop/${b.slug}`)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') nav(owned[b.bookId] ? `/read/${b.bookId}` : `/shop/${b.slug}`); }}
+                >
+                  <div className="shop-item-img" style={{ background: 'radial-gradient(ellipse at 50% 40%, #3b2a86, #140e33 72%)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '14px 0 0', height: 'auto' }}>
+                    {b.badge && <span className="shop-item-badge">{b.badge}</span>}
+                    <Book3D book={b} size={150} interactive={false} />
+                  </div>
+                  <div className="shop-item-body">
+                    <div className="shop-item-title">{b.title}</div>
+                    <div className="shop-item-desc">{b.tagline}</div>
+                    <div className="shop-item-footer">
+                      <span className="shop-item-price">{owned[b.bookId] ? 'Owned' : (b.comingSoon ? 'Coming soon' : b.price)}</span>
+                      <span className="shop-item-buy">{owned[b.bookId] ? 'Read now →' : 'Look inside →'}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ── Shop items ── */}
         {loadingShop ? (
