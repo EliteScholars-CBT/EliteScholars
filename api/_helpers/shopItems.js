@@ -21,7 +21,9 @@ export async function getShopCatalog({ includeHidden = false } = {}) {
   for (const it of SHOP_ITEMS) {
     if (it.isPremium) continue;
     if (flags[it.id] && flags[it.id].removed) continue; // deleted by the admin
-    const f = { ...DEFAULT_FLAGS, ...(flags[it.id] || {}) };
+    // Only real, deliverable items (books) are on sale by default. The older placeholder items stay
+    // hidden until the admin switches them on in Admin > Shop.
+    const f = { ...DEFAULT_FLAGS, ...(it.kind === "book" ? {} : { active: false }), ...(flags[it.id] || {}) };
     const price = pr.items[it.id];
     // Admin edits to a built-in item (title, description, picture…) are stored beside its visibility flags.
     const ov = flags[it.id] || {};
@@ -65,5 +67,6 @@ export async function findShopItem(id, anyState = false) {
 // What is safe to show the public: no delivery link for admin-added items.
 export const publicItem = (i) => ({
   id: i.id, title: i.title, description: i.description, category: i.category, badge: i.badge || null, price: i.price, priceNGN: i.priceNGN,
+  ...(i.kind === "book" ? { kind: "book", comingSoon: !!i.comingSoon, slug: i.slug, bookId: i.bookId, tagline: i.tagline || "", subjects: i.subjects || [], features: i.features || [], cover: i.cover || null } : {}),
   image: i.image || null, imageUrl: i.imageUrl || (i.image ? `/shop/${i.image}` : null), ...(i.builtin ? { link: i.link } : {}),
 });

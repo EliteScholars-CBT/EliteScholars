@@ -148,18 +148,18 @@ export async function finalizePayment(txRef, via) {
   if (plan === 'shop') {
     const r = await logShopPurchase({ email, txRef, amount, itemId: item.id });
     if (r.error) return { ok: false };
-    if (r.duplicate) return { ok: true, fresh: false, plan, email, firstName, item: item.id, link: item.link };
+    if (r.duplicate) return { ok: true, fresh: false, plan, email, firstName, item: item.id, link: item.link, bookId: item.kind === 'book' ? item.bookId : null };
     try {
       if (process.env.RESEND_API_KEY && process.env.FROM_EMAIL) {
         const { shopReceiptEmail } = await import('./emailTemplates.js');
         await new Resend(process.env.RESEND_API_KEY).emails.send({
           from: `EliteScholars <${process.env.FROM_EMAIL}>`, to: email,
           subject: `🛍️ Your purchase: ${item.title.replace(/[^\w\s:&'-]/g, '').trim()}`,
-          html: shopReceiptEmail({ firstName, title: item.title, link: item.link, amount: `₦${amount.toLocaleString('en-NG')}` }),
+          html: shopReceiptEmail({ firstName, title: item.title, link: item.kind === 'book' ? `${APP_URL}/read/${item.bookId}` : item.link, amount: `₦${amount.toLocaleString('en-NG')}` }),
         });
       }
     } catch (e) { console.error('[payments] shop email failed:', e?.message); }
-    return { ok: true, fresh: true, plan, email, firstName, item: item.id, link: item.link };
+    return { ok: true, fresh: true, plan, email, firstName, item: item.id, link: item.link, bookId: item.kind === 'book' ? item.bookId : null };
   }
   const expiry = new Date(Date.now() + PLAN_DAYS[plan] * 86400000);
   const expiresAt = expiry.toISOString();

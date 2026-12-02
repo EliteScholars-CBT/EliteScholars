@@ -32,6 +32,7 @@ export default async function handler(req, res) {
     if (school) return res.redirect(`${home}?payment=success`);
 
     if (r.plan === 'shop') {
+      if (r.bookId) return res.redirect(`${APP_URL}/read/${encodeURIComponent(r.bookId)}?paid=1`);
       return res.redirect(`${APP_URL}/app?payment=success&plan=shop&item=${encodeURIComponent(r.item)}&email=${encodeURIComponent(r.email)}&name=${encodeURIComponent(r.firstName)}`);
     }
     let expiresAt = r.expiresAt;
