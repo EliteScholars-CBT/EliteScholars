@@ -47,6 +47,7 @@ import squadChat from "./_routes/squad-chat.js";
 import hiring from "./_routes/hiring.js";
 import adminPayroll from "./_routes/admin-payroll.js";
 import nudge from "./_routes/nudge.js";
+import library from "./_routes/library.js";
 
 // Several routes share one handler and are told which operation via ?op=
 function withOp(fn, op) {
@@ -55,6 +56,9 @@ function withOp(fn, op) {
 
 const ROUTES = {
   "xp/add": xpAdd,
+  "library/list": withOp(library, "list"),
+  "library/book": withOp(library, "book"),
+  "library/sample": withOp(library, "sample"),
   "mail/nudge": nudge,
   "admin/nudges": nudge,
   "events/track": eventsTrack,

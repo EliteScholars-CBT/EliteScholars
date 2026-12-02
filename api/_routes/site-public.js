@@ -72,9 +72,11 @@ export default async function handler(req, res) {
 
   if (op === "shop") {
     res.setHeader("Cache-Control", "public, max-age=60, s-maxage=60");
-    const where = ["landing", "blog", "app"].includes(String(req.query?.where)) ? String(req.query.where) : "landing";
+    const w = String(req.query?.where);
+    const where = ["landing", "blog", "app"].includes(w) ? w : "landing";
     let items = [];
-    try { items = (await getShopCatalog()).filter((i) => i.show[where]).slice(0, 24).map(publicItem); } catch { /* none */ }
+    // where=shop is the public /shop page: everything on sale, books first.
+    try { items = (await getShopCatalog()).filter((i) => (w === "shop" ? true : i.show[where])).sort((a, b) => (b.kind === "book") - (a.kind === "book")).slice(0, 48).map(publicItem); } catch { /* none */ }
     return sendOk(res, { items });
   }
 
