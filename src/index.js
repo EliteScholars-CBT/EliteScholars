@@ -40,6 +40,9 @@ const HireApply = lazyRetry(() => import('./pages/Hire').then((m) => ({ default:
 const HireResearch = lazyRetry(() => import('./pages/Hire').then((m) => ({ default: m.HireResearch })));
 const GamePage = lazyRetry(() => import('./pages/GamePage'));
 const SchoolPortal = lazyRetry(() => import('./pages/SchoolPortal'));
+import NextRedirect from './components/NextRedirect';
+const ShopPage = lazyRetry(() => import('./pages/ShopPage'));
+const BookReader = lazyRetry(() => import('./pages/BookReader'));
 
 const rootElement = document.getElementById('root');
 const root = createRoot(rootElement);
@@ -63,6 +66,12 @@ root.render(
           <Route path="/app/terms" element={<TermsOfService />} />
           <Route path="/app/privacy" element={<PrivacyPolicy />} />
           <Route path="/app/*" element={<App />} />
+
+          {/* Public book shop (3D previews, free samples) and the in-app reader for bought books */}
+          <Route path="/shop" element={<ShopPage />} />
+          <Route path="/shop/:slug" element={<ShopPage />} />
+          <Route path="/read" element={<BookReader />} />
+          <Route path="/read/:bookId" element={<BookReader />} />
 
           {/* Private owner dashboard (password protected on the server) */}
           <Route path="/admin" element={<Admin />} />
@@ -95,6 +104,7 @@ root.render(
         </Routes>
         </Suspense></RouteBoundary>
         <ContactTab />
+        <NextRedirect />
       </ThemeProvider>
     </BrowserRouter>
   </StrictMode>
