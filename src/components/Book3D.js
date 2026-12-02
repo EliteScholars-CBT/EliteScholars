@@ -1,4 +1,4 @@
-// A real-feeling 3D book (pure CSS transforms): drag to turn it, tap the cover to open it.
+// A real-feeling 3D book (pure CSS transforms) that plays itself: drag to turn it, tap the cover to open it.
 // Fore-edge tabs on the right-hand side show the subjects, inside the cover is a contents page.
 import React, { useRef, useState, useEffect } from 'react';
 
@@ -66,7 +66,23 @@ function CoverArt({ motif, accent, from, to }) {
   );
 }
 
-export default function Book3D({ book, size = 240, interactive = true, hint = true }) {
+// The book plays itself: it turns to show the fore-edge subject tabs, then the spine, opens, rests, and closes.
+// Dragging or tapping pauses the show for a few seconds.
+const SHOW = [
+  { y: -30, x: 6, open: false, d: 1700 },
+  { y: 52, x: 4, open: false, d: 2600 },
+  { y: -68, x: 4, open: false, d: 2600 },
+  { y: -16, x: 5, open: true, d: 4600 },
+  { y: -30, x: 6, open: false, d: 2200 },
+];
+const SHOW_CARD = [
+  { y: -30, x: 6, open: false, d: 1800 },
+  { y: 40, x: 4, open: false, d: 2200 },
+  { y: -26, x: 5, open: true, d: 2600 },
+  { y: -30, x: 6, open: false, d: 1800 },
+];
+
+export default function Book3D({ book, size = 240, interactive = true, hint = true, auto = true }) {
   const cover = book.cover || { from: '#1e1b4b', to: '#4338ca', accent: '#F5B82E', motif: 'jamb' };
   const subjects = book.subjects || [];
   const w = size, h = Math.round(size * 1.42), d = Math.round(size * 0.2);
@@ -76,11 +92,28 @@ export default function Book3D({ book, size = 240, interactive = true, hint = tr
   const drag = useRef(null);
   const moved = useRef(false);
   const reduce = useRef(false);
+  const pause = useRef(0);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => { try { reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* ignore */ } }, []);
 
+  useEffect(() => {
+    if (!auto || reduce.current) return undefined;
+    const script = interactive ? SHOW : SHOW_CARD;
+    let i = 0; let timer;
+    const run = () => {
+      if (Date.now() < pause.current) { timer = setTimeout(run, 800); return; }
+      const st = script[i % script.length];
+      setRot({ y: st.y, x: st.x }); setOpen(st.open);
+      i += 1; timer = setTimeout(run, st.d);
+    };
+    run();
+    return () => clearTimeout(timer);
+  }, [auto, interactive]);
+
   const onDown = (e) => {
     if (!interactive) return;
+    pause.current = Date.now() + 8000; setDragging(true);
     drag.current = { x: e.clientX, y: e.clientY, ry: rot.y, rx: rot.x };
     moved.current = false;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
@@ -91,9 +124,10 @@ export default function Book3D({ book, size = 240, interactive = true, hint = tr
     if (Math.abs(dx) + Math.abs(dy) > 5) { moved.current = true; setTouched(true); }
     setRot({ y: Math.max(-200, Math.min(80, drag.current.ry + dx * 0.55)), x: Math.max(-28, Math.min(28, drag.current.rx - dy * 0.25)) });
   };
-  const onUp = () => { drag.current = null; };
+  const onUp = () => { drag.current = null; setDragging(false); pause.current = Date.now() + 8000; };
   const toggle = () => {
     if (moved.current) return;
+    pause.current = Date.now() + 8000;
     setTouched(true);
     setOpen((o) => {
       const next = !o;
@@ -104,9 +138,10 @@ export default function Book3D({ book, size = 240, interactive = true, hint = tr
 
   const style = { '--w': `${w}px`, '--h': `${h}px`, '--d': `${d}px`, '--from': cover.from, '--to': cover.to, '--accent': cover.accent };
   const bandH = subjects.length ? 100 / subjects.length : 100;
+  const ease = 'transform 1.5s cubic-bezier(0.45, 0.05, 0.25, 1)';
 
   return (
-    <div className={`b3d${touched || reduce.current ? ' touched' : ''}${interactive ? ' wide' : ''}${open ? ' is-open' : ''}`} style={style}>
+    <div className={`b3d${auto ? ' auto' : ''}${touched || reduce.current || auto ? ' touched' : ''}${interactive ? ' wide' : ''}${open ? ' is-open' : ''}`} style={style}>
       <div
         className="b3d-scene"
         onPointerDown={onDown}
@@ -117,7 +152,7 @@ export default function Book3D({ book, size = 240, interactive = true, hint = tr
         aria-label={`${book.title}, 3D view of the book`}
       >
         <div className="b3d-sway">
-          <div className="b3d-book" style={{ transform: `translateX(${open ? Math.round(w * 0.55) : 0}px) rotateX(${rot.x}deg) rotateY(${rot.y}deg)` }}>
+          <div className="b3d-book" style={{ transform: `translateX(${open ? Math.round(w * (interactive ? 0.55 : 0.08)) : 0}px) rotateX(${rot.x}deg) rotateY(${rot.y}deg)`, transition: dragging ? 'transform 0.1s linear' : auto ? ease : undefined }}>
             {/* back cover */}
             <div className="b3d-face b3d-back" />
             {/* spine */}
@@ -143,7 +178,7 @@ export default function Book3D({ book, size = 240, interactive = true, hint = tr
               </div>
             </div>
             {/* hinged front cover */}
-            <div className="b3d-cover" style={{ transform: `translateZ(calc(var(--d) / 2)) rotateY(${open ? -168 : 0}deg)` }} onClick={toggle}>
+            <div className="b3d-cover" style={{ transform: `translateZ(calc(var(--d) / 2)) rotateY(${open ? (interactive ? -168 : -62) : 0}deg)`, transition: auto ? ease : undefined }} onClick={toggle}>
               <div className="b3d-face b3d-front">
                 <CoverArt {...cover} />
                 <div className="b3d-front-in">
