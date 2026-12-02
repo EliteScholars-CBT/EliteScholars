@@ -323,7 +323,7 @@ export default function Landing() {
     <div className="land">
       <div className="l2-progress" style={{ transform: `scaleX(${progress})` }} aria-hidden="true" />
 
-      {/* ── Nav ─────────────────────────────────────────────────────────── */}
+      {/* ── Nav ─────────────────────────────────────────────────────────────────────────── */}
       <nav className="land-nav">
         <div className="land-nav-inner">
           <div className="land-brand">
@@ -344,7 +344,7 @@ export default function Landing() {
         </div>
       </nav>
 
-      {/* ── Hero ────────────────────────────────────────────────────────── */}
+      {/* ── Hero ─────────────────────────────────────────────────────────────────────────── */}
       <header
         className="land-hero l2-hero"
         ref={heroRef}
@@ -397,14 +397,14 @@ export default function Landing() {
         </div>
       </header>
 
-      {/* ── Marquee ─────────────────────────────────────────────────────── */}
+      {/* ── Marquee ───────────────────────────────────────────────────────────────────────── */}
       <div className="l4-mq" aria-hidden="true">
         <ul className="l4-mq-track">
           {[0, 1].map((r) => MARQUEE_WORDS.map((w) => <li key={`${w}${r}`}>{w}</li>))}
         </ul>
       </div>
 
-      {/* ── Stats ───────────────────────────────────────────────────────── */}
+      {/* ── Stats ─────────────────────────────────────────────────────────────────────────── */}
       <section className="l2-stats">
         <Stat value={50000} suffix="+" label="practice questions" />
         <Stat value={5} label="major exams covered" />
@@ -412,7 +412,7 @@ export default function Landing() {
         <Stat value={0} suffix=" data" label="needed once loaded" />
       </section>
 
-      {/* ── Feature tour ────────────────────────────────────────────────── */}
+      {/* ── Feature tour ────────────────────────────────────────────────────────────────────── */}
       <section className="land-section l2-tour" id="tour">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">See it in action</span>
@@ -453,7 +453,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── Laptop / all devices ────────────────────────────────────────── */}
+      {/* ── Laptop / all devices ────────────────────────────────────────────────────────── */}
       <section className="land-section l2-devices">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">Any screen</span>
@@ -475,7 +475,7 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      {/* ── Partner banner ───────────────────────────────────────────────── */}
+      {/* ── Partner banner ────────────────────────────────────────────────────────────────── */}
       <section className="l5-partner" id="partner" aria-labelledby="l5-partner-h">
         <Reveal className="l5-partner-card">
           <div className="l5-partner-pct" aria-hidden="true"><b>{partnerRate}%</b><span>commission</span></div>
@@ -506,7 +506,7 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      {/* ── Try it ──────────────────────────────────────────────────────── */}
+      {/* ── Try it ─────────────────────────────────────────────────────────────────────────── */}
       <section className="land-section l2-tryit" id="try">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">Don't just read about it</span>
@@ -516,7 +516,7 @@ export default function Landing() {
         <Reveal><TryIt onStart={() => goApp('demo')} /></Reveal>
       </section>
 
-      {/* ── Benefits ────────────────────────────────────────────────────── */}
+      {/* ── Benefits ──────────────────────────────────────────────────────────────────────── */}
       <section className="land-section" id="benefits">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">Why students love it</span>
@@ -534,7 +534,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── More features ───────────────────────────────────────────────── */}
+      {/* ── More features ───────────────────────────────────────────────────────────────────── */}
       <section className="land-section" id="more">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">New</span>
@@ -552,7 +552,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── Schools & teachers ──────────────────────────────────────────── */}
+      {/* ── Schools & teachers ─────────────────────────────────────────────────────────── */}
       <section className="land-section l3-aud" id="schools">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">For schools and teachers</span>
@@ -577,7 +577,7 @@ export default function Landing() {
 
       <div className="shw-sec" style={{ margin: '8px auto 40px' }}><SchoolShowcase kind="all" /></div>
 
-      {/* ── Parents ─────────────────────────────────────────────────────── */}
+      {/* ── Parents ───────────────────────────────────────────────────────────────────────── */}
       <section className="land-section l3-par" id="parents">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">For parents and guardians</span>
@@ -595,7 +595,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── How it works ────────────────────────────────────────────────── */}
+      {/* ── How it works ─────────────────────────────────────────────────────────────────── */}
       <section className="land-section land-how" id="how">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">Simple by design</span>
@@ -612,7 +612,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── Exam coverage ───────────────────────────────────────────────── */}
+      {/* ── Exam coverage ─────────────────────────────────────────────────────────────────── */}
       <section className="land-section land-exams" id="exams">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">Full coverage</span>
@@ -623,7 +623,7 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      {/* ── FAQ ─────────────────────────────────────────────────────────── */}
+      {/* ── FAQ ─────────────────────────────────────────────────────────────────────────── */}
       <section className="land-section l2-faq" id="faq">
         <Reveal className="land-section-head">
           <span className="land-eyebrow">Questions</span>
@@ -641,7 +641,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── Final CTA ───────────────────────────────────────────────────── */}
+      {/* ── Final CTA ───────────────────────────────────────────────────────────────────────── */}
       <section className="land-cta">
         <div className="land-cta-blob" aria-hidden="true" />
         <Reveal className="land-cta-inner">
@@ -653,7 +653,7 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      {/* ── Shop ────────────────────────────────────────────────────────── */}
+      {/* ── Shop ─────────────────────────────────────────────────────────────────────────── */}
       {shopItems.length > 0 && (
         <section className="land-shop" id="shop" aria-labelledby="land-shop-h">
           <Reveal className="land-blog-head">
@@ -662,7 +662,7 @@ export default function Landing() {
           </Reveal>
           <div className={`land-shop-grid ${shopItems.length === 1 ? 'single' : ''}`}>
             {shopItems.map((it, i) => (
-              <Reveal as="a" key={it.id} delay={i * 50} className="land-shop-card" href="/app?src=landing-shop" onClick={() => { try { sessionStorage.setItem('es_open_shop', '1'); } catch { /* ignore */ } }}>
+              <Reveal as="a" key={it.id} delay={i * 50} className="land-shop-card" href={it.slug ? `/shop/${it.slug}` : '/shop'}>
                 <div className="land-shop-img">
                   {it.badge && <span className="land-shop-badge">{it.badge}</span>}
                   {it.imageUrl ? <img src={it.imageUrl} alt={it.title} loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : <span aria-hidden="true">📚</span>}
@@ -679,7 +679,7 @@ export default function Landing() {
         </section>
       )}
 
-      {/* ── Latest from the blog ────────────────────────────────────────── */}
+      {/* ── Latest from the blog ──────────────────────────────────────────────────────────────── */}
       {blogPosts.length > 0 && (
         <section className="land-blog" aria-labelledby="land-blog-h">
           <Reveal className="land-blog-head">
@@ -701,7 +701,7 @@ export default function Landing() {
         </section>
       )}
 
-      {/* ── Footer ──────────────────────────────────────────────────────── */}
+      {/* ── Footer ─────────────────────────────────────────────────────────────────────────── */}
       <footer className="land-footer">
         <div className="land-footer-inner">
           <div className="land-brand">
