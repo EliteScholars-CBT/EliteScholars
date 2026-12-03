@@ -6,6 +6,7 @@ export const BOOK_PARTS = {
     "mathematics": () => import("./jamb/mathematics.js"),
     "physics": () => import("./jamb/physics.js"),
     "chemistry": () => import("./jamb/chemistry.js"),
+    "biology": () => import("./jamb/biology.js"),
     "government": () => import("./jamb/government.js"),
   },
   "lekki-headmaster": {
