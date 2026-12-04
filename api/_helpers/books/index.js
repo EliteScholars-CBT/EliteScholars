@@ -9,7 +9,7 @@ const join = (...loaders) => async () => {
 export const BOOK_PARTS = {
   "jamb-key-points": {
     "english": join(() => import("./jamb/english.js"), () => import("./jamb/english.2.js")),
-    "mathematics": () => import("./jamb/mathematics.js"),
+    "mathematics": join(() => import("./jamb/mathematics.js"), () => import("./jamb/mathematics.2.js")),
     "physics": () => import("./jamb/physics.js"),
     "chemistry": () => import("./jamb/chemistry.js"),
     "biology": () => import("./jamb/biology.js"),
