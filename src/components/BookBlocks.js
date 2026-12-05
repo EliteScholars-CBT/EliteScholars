@@ -1,6 +1,6 @@
 // Renders one chapter of a shop book (see api/_helpers/books + /tmp spec). Pure display: the text
 // arrives as data from the server, never as HTML, apart from the trusted inline SVG figures.
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
 // **bold**  //italic//  ^{sup}  _{sub}
 let uid = 0;
@@ -47,7 +47,25 @@ const Ico = ({ name, size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
 );
 
-function Mcq({ items }) {
+// Authors tend to write the right answer first, so every question's options are shuffled in a
+// fixed, repeatable order (same shuffle for every reader). Options such as "all of the above"
+// are left in place because their position matters.
+const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+function arrange(q) {
+  if (!q || !Array.isArray(q.o) || q.o.length < 2) return q;
+  if (q.o.some((t) => /\b(all|none) of (the above|these)\b|\bboth\b/i.test(String(t)))) return q;
+  const o = q.o.map((t, k) => ({ t, k }));
+  let s = hashStr(`${q.q}|${q.o[q.a]}`);
+  for (let i = o.length - 1; i > 0; i -= 1) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const j = s % (i + 1);
+    const tmp = o[i]; o[i] = o[j]; o[j] = tmp;
+  }
+  return { ...q, o: o.map((x) => x.t), a: o.findIndex((x) => x.k === q.a) };
+}
+
+function Mcq({ items: raw }) {
+  const items = useMemo(() => (raw || []).map(arrange), [raw]);
   const [picked, setPicked] = useState({});
   const done = Object.keys(picked).length;
   const right = items.filter((q, i) => picked[i] === q.a).length;
