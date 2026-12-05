@@ -19,6 +19,6 @@ export const BOOK_PARTS = {
     "accounting": join(() => import("./jamb/accounting.js"), () => import("./jamb/accounting.2.js")),
   },
   "lekki-headmaster": {
-    "lekki-headmaster": () => import("./novels/lekki-headmaster.js"),
+    "lekki-headmaster": join(() => import("./novels/lekki-headmaster.js"), () => import("./novels/lekki-headmaster.2.js")),
   },
 };
