@@ -14,7 +14,7 @@ export const BOOK_PARTS = {
     "chemistry": join(() => import("./jamb/chemistry.js"), () => import("./jamb/chemistry.2.js")),
     "biology": join(() => import("./jamb/biology.js"), () => import("./jamb/biology.2.js")),
     "economics": join(() => import("./jamb/economics.js"), () => import("./jamb/economics.2.js")),
-    "government": () => import("./jamb/government.js"),
+    "government": join(() => import("./jamb/government.js"), () => import("./jamb/government.2.js")),
     "literature": () => import("./jamb/literature.js"),
     "accounting": () => import("./jamb/accounting.js"),
   },
