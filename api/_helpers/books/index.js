@@ -15,7 +15,7 @@ export const BOOK_PARTS = {
     "biology": join(() => import("./jamb/biology.js"), () => import("./jamb/biology.2.js")),
     "economics": join(() => import("./jamb/economics.js"), () => import("./jamb/economics.2.js")),
     "government": join(() => import("./jamb/government.js"), () => import("./jamb/government.2.js")),
-    "literature": () => import("./jamb/literature.js"),
+    "literature": join(() => import("./jamb/literature.js"), () => import("./jamb/literature.2.js")),
     "accounting": () => import("./jamb/accounting.js"),
   },
   "lekki-headmaster": {
