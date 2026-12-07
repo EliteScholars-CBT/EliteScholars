@@ -4,7 +4,7 @@ import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 import { checkRateLimit } from "../_helpers/rateLimit.js";
 import { adminFromToken } from "./admin.js";
 import { sendHtml, notifyAdmin } from "../_helpers/mail.js";
-import { VIDEO_TOPICS, VIDEO_DIRECTION, BRAND_ASSETS, isVideoJob, onGroupClick, newToken, processDue, sendInvite, sendApproval, rejectedEmail, applicationReceivedEmail, logEvent } from "../_helpers/hiring.js";
+import { VIDEO_TOPICS, VIDEO_DIRECTION, BRAND_ASSETS, SALES_BRIEF, SALES_VIDEO_EXT, isSalesJob, isVideoJob, onGroupClick, newToken, processDue, sendInvite, sendApproval, rejectedEmail, applicationReceivedEmail, logEvent } from "../_helpers/hiring.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ip = (req) => req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || "unknown";
@@ -94,13 +94,14 @@ export default async function handler(req, res) {
     if (!EMAIL_RE.test(email)) return sendErr(res, "Enter a valid email address.");
     if (whatsapp.replace(/\D/g, "").length < 10) return sendErr(res, "Enter a valid WhatsApp number.");
     if (why.length < 30) return sendErr(res, "Tell us a little more about why we should choose you (at least a couple of sentences).");
-    if (b.accept !== true) return sendErr(res, isVideoJob(j) ? "Please confirm that you understand this is a volunteer (unpaid) role." : `Please confirm that you accept the ${j.commission_pct}% commission.`);
+    if (b.accept !== true) return sendErr(res, isSalesJob(j) ? "Please confirm that you can work full time and remotely." : isVideoJob(j) ? "Please confirm that you understand this is a volunteer (unpaid) role." : `Please confirm that you accept the ${j.commission_pct}% commission.`);
     const { data: ex } = await sb.from("hiring_applications").select("id").eq("job_id", j.id).eq("email", email).maybeSingle();
     if (ex) return sendErr(res, "You have already applied with this email.");
-    // Optional CV (PDF / Word, up to 2.5 MB), stored privately
+    // CV is required for every role (PDF / Word, up to 2.5 MB), stored privately
     let cvPath = "", cvName = "";
     const token = newToken();
-    if (b.cv && b.cv.data) {
+    if (!(b.cv && b.cv.data)) return sendErr(res, "Please upload your CV (PDF or Word). It is required to apply.");
+    {
       const ext = (String(b.cv.name || "").toLowerCase().match(/\.(pdf|docx?)$/) || [])[1];
       if (!ext) return sendErr(res, "Upload your CV as a PDF or Word file.");
       let buf;
@@ -111,7 +112,7 @@ export default async function handler(req, res) {
       if (!okMagic) return sendErr(res, "That file does not look like a real PDF or Word document.");
       cvPath = `${j.id}/${token}.${ext}`; cvName = clean(b.cv.name, 120).replace(/[^\w .()\-]/g, "_");
       const up = await sb.storage.from("hiring-cvs").upload(cvPath, buf, { contentType: ext === "pdf" ? "application/pdf" : ext === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/msword", upsert: true });
-      if (up.error) { console.error("[hiring] cv upload", up.error.message); return sendErr(res, "Could not upload your CV. Try again, or apply without it.", 500); }
+      if (up.error) { console.error("[hiring] cv upload", up.error.message); return sendErr(res, "Could not upload your CV. Please try again.", 500); }
     }
     const { error } = await sb.from("hiring_applications").insert({ job_id: j.id, name, email, whatsapp, why, accepts_commission: !isVideoJob(j), token, cv_path: cvPath, cv_name: cvName });
     if (error) return sendErr(res, "Could not save your application. Try again.", 500);
@@ -135,8 +136,8 @@ export default async function handler(req, res) {
     const video = isVideoJob(j);
     const closed = video ? (a.status === "expired" || !!(a.task_due_at && new Date(a.task_due_at).getTime() <= Date.now())) : !!(j.research_deadline && new Date(j.research_deadline).getTime() <= Date.now());
     if (video && req.method === "GET") {
-      return sendOk(res, { kind: "video_editor", name: a.name, status: a.status, closed, job: { title: j.title }, dueAt: a.task_due_at, topic: a.topic || "", videoName: a.video_name || "", groupDeadline: a.group_deadline_at,
-        brief: { topics: VIDEO_TOPICS, direction: VIDEO_DIRECTION, assets: BRAND_ASSETS.map((x) => ({ label: x.label, url: x.url, bg: x.bg })) } });
+      return sendOk(res, { kind: isSalesJob(j) ? "sales_specialist" : "video_editor", name: a.name, status: a.status, closed, job: { title: j.title }, dueAt: a.task_due_at, topic: a.topic || "", videoName: a.video_name || "", groupDeadline: a.group_deadline_at,
+        brief: isSalesJob(j) ? { direction: SALES_BRIEF } : { topics: VIDEO_TOPICS, direction: VIDEO_DIRECTION, assets: BRAND_ASSETS.map((x) => ({ label: x.label, url: x.url, bg: x.bg })) } });
     }
     if (video && op === "research" && req.method === "POST") return sendErr(res, "Use the upload page to send your video.");
     if (req.method === "GET") {
@@ -164,36 +165,38 @@ export default async function handler(req, res) {
     if (!j || !isVideoJob(j)) return sendErr(res, "This link is not valid.", 404);
     if (!["invited", "submitted"].includes(a.status)) return sendErr(res, "You can no longer send a video.");
     if (a.task_due_at && new Date(a.task_due_at).getTime() <= Date.now()) return sendErr(res, "The deadline has passed.");
-    const vPath = `${a.job_id}/${a.token}-video.mp4`;
+    const sales = isSalesJob(j);
+    const vExt = sales ? ((String(bb.videoName || "").toLowerCase().match(SALES_VIDEO_EXT) || [])[1] || "mp4").toLowerCase() : "mp4";
+    const vPath = `${a.job_id}/${a.token}-video.${vExt}`;
     const tExt = ((String(bb.thumbName || "").toLowerCase().match(THUMB_EXT) || [])[1] || "jpg").toLowerCase().replace("jpeg", "jpg");
     const tPath = `${a.job_id}/${a.token}-thumb.${tExt}`;
     if (op === "upload-url") {
-      if (!/\.mp4$/i.test(String(bb.videoName || ""))) return sendErr(res, "Only MP4 videos are accepted.");
-      if (!THUMB_EXT.test(String(bb.thumbName || ""))) return sendErr(res, "Add your thumbnail as a JPG, PNG or WEBP image.");
+      if (sales ? !SALES_VIDEO_EXT.test(String(bb.videoName || "")) : !/\.mp4$/i.test(String(bb.videoName || ""))) return sendErr(res, sales ? "Upload your video as MP4, MOV or WEBM." : "Only MP4 videos are accepted.");
+      if (!sales && !THUMB_EXT.test(String(bb.thumbName || ""))) return sendErr(res, "Add your thumbnail as a JPG, PNG or WEBP image.");
       const [v, th] = await Promise.all([
         sb.storage.from(VIDEO_BUCKET).createSignedUploadUrl(vPath, { upsert: true }),
-        sb.storage.from(VIDEO_BUCKET).createSignedUploadUrl(tPath, { upsert: true }),
+        sales ? Promise.resolve({ data: { signedUrl: "" } }) : sb.storage.from(VIDEO_BUCKET).createSignedUploadUrl(tPath, { upsert: true }),
       ]);
       if (v.error || th.error) { console.error("[hiring] upload url", (v.error || th.error).message); return sendErr(res, "Could not start the upload. Try again.", 500); }
       return sendOk(res, { video: v.data.signedUrl, thumb: th.data.signedUrl, thumbExt: tExt });
     }
     // video-submit: check both files really arrived and the video is within the limit, then record the submission
-    const topic = clean(bb.topic, 160);
-    if (!VIDEO_TOPICS.includes(topic)) return sendErr(res, "Choose the topic you made your video about.");
+    const topic = sales ? "School pitch" : clean(bb.topic, 160);
+    if (!sales && !VIDEO_TOPICS.includes(topic)) return sendErr(res, "Choose the topic you made your video about.");
     const info = async (path) => {
       const dir = path.split("/")[0], file = path.split("/")[1];
       const { data: ls } = await sb.storage.from(VIDEO_BUCKET).list(dir, { search: file, limit: 5 });
       return (ls || []).find((x) => x.name === file) || null;
     };
-    const [vi, ti] = await Promise.all([info(vPath), info(tPath)]);
+    const [vi, ti] = await Promise.all([info(vPath), sales ? Promise.resolve(null) : info(tPath)]);
     const size = vi && vi.metadata ? Number(vi.metadata.size) : 0;
     if (!vi || !size) return sendErr(res, "We did not receive your video. Please upload it again.");
     if (size > MAX_VIDEO) { await sb.storage.from(VIDEO_BUCKET).remove([vPath]); return sendErr(res, "That video is larger than 100 MB. Please compress it, then upload it again."); }
-    if (!ti) return sendErr(res, "We did not receive your thumbnail. Please upload it again.");
+    if (!sales && !ti) return sendErr(res, "We did not receive your thumbnail. Please upload it again.");
     const first = a.status !== "submitted";
-    await sb.from("hiring_applications").update({ status: "submitted", submitted_at: new Date().toISOString(), video_path: vPath, thumb_path: tPath, video_name: clean(bb.videoName, 120).replace(/[^\w .()\-]/g, "_"), video_size: size, topic }).eq("id", a.id);
-    await logEvent(sb, j.id, a.id, "research", `${a.name} ${first ? "submitted" : "re-submitted"} their video`);
-    await notifyAdmin("New volunteer video submitted", `${a.name} sent in their video for ${j.title}.`, { emoji: "🎬", heading: "Video submitted", rows: [["Name", a.name], ["Role", j.title], ["Topic", topic]], cta: { label: "Watch it in admin", url: "https://elitescholars.site/admin" } });
+    await sb.from("hiring_applications").update({ status: "submitted", submitted_at: new Date().toISOString(), video_path: vPath, thumb_path: sales ? "" : tPath, video_name: clean(bb.videoName, 120).replace(/[^\w .()\-]/g, "_"), video_size: size, topic }).eq("id", a.id);
+    await logEvent(sb, j.id, a.id, "research", `${a.name} ${first ? "submitted" : "re-submitted"} their ${sales ? "pitch" : "video"}`);
+    await notifyAdmin(sales ? "New sales pitch submitted" : "New volunteer video submitted", `${a.name} sent in their ${sales ? "pitch" : "video"} for ${j.title}.`, { emoji: sales ? "📞" : "🎬", heading: sales ? "Pitch submitted" : "Video submitted", rows: [["Name", a.name], ["Role", j.title], ["Topic", topic]], cta: { label: "Watch it in admin", url: "https://elitescholars.site/admin" } });
     if (j.auto_approve && first) await sendApproval(sb, j, { ...a, status: "submitted" });
     return sendOk(res, { message: j.auto_approve ? "Received. Check your email for what happens next." : "Received. We will watch it and email you." });
   }
@@ -227,16 +230,18 @@ export default async function handler(req, res) {
     if (title.length < 3) return sendErr(res, "Give the job a title.");
     const groupUrl = clean(b.group_url, 300);
     if (groupUrl && !URL_RE.test(groupUrl)) return sendErr(res, "The group chat link must start with https://");
-    const pct = b.kind === "video_editor" ? 0 : Math.min(90, Math.max(1, Math.round(Number(b.commission_pct) || 40)));
+    const KINDS = ["promoter", "video_editor", "sales_specialist"];
+    const kind = KINDS.includes(b.kind) ? b.kind : "promoter";
+    const pct = kind !== "promoter" ? 0 : Math.min(90, Math.max(1, Math.round(Number(b.commission_pct) || 40)));
     const durH = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 && n <= 24 * 365 ? n : null; };
     const row = {
       apply_duration_h: durH(b.apply_duration_h), research_duration_h: durH(b.research_duration_h),
-      kind: b.kind === "video_editor" ? "video_editor" : "promoter", task_duration_h: durH(b.task_duration_h), join_duration_h: durH(b.join_duration_h),
+      kind, task_duration_h: durH(b.task_duration_h), join_duration_h: durH(b.join_duration_h),
       title, description: clean(b.description, 3000), commission_pct: pct, open: b.open !== false,
       apply_deadline: isoOrNull(b.apply_deadline), research_deadline: isoOrNull(b.research_deadline),
       auto_email: b.auto_email !== false, auto_approve: !!b.auto_approve, group_url: groupUrl,
     };
-    if (row.kind === "video_editor") { row.research_deadline = null; row.research_duration_h = null; row.task_duration_h = row.task_duration_h || 48; row.join_duration_h = row.join_duration_h || 48; }
+    if (row.kind !== "promoter") { row.research_deadline = null; row.research_duration_h = null; row.task_duration_h = row.task_duration_h || 48; row.join_duration_h = row.join_duration_h || 48; }
     if (row.apply_deadline && row.research_deadline && row.research_deadline <= row.apply_deadline) return sendErr(res, "The research deadline must be after the application deadline.");
     // timer mode: the deadlines are worked out from the moment the link is first opened
     if (row.apply_duration_h) { row.apply_deadline = null; row.research_deadline = null; } else row.research_duration_h = null;
