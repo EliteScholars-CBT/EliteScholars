@@ -31,8 +31,8 @@ const bigPct = (pct) => `<div style="text-align:center;margin:18px 0"><div style
 
 export const applicationReceivedEmail = ({ name, job }) => layout({
   preheader: `We received your application for ${job.title}`, emoji: "📨", heading: "Application received",
-  body: `${progress(1)}${hi(name)}<p style="margin:0 0 6px">Thank you for applying for <b>${esc(job.title)}</b>. Your application is in.</p>
-${bigPct(job.commission_pct)}
+  body: `${progress(1, isVideoJob(job) ? VSTEPS : undefined)}${hi(name)}<p style="margin:0 0 6px">Thank you for applying for <b>${esc(job.title)}</b>. Your application is in.</p>
+${isVideoJob(job) ? "" : bigPct(job.commission_pct)}
 ${callout(job.apply_deadline ? `<b>What happens next</b><br>Applications close on <b>${esc(fmtWhen(job.apply_deadline))}</b>. Straight after, we email you a short research task. Keep an eye on your inbox (and your spam folder).` : `<b>What happens next</b><br>We will email you a short research task soon. Keep an eye on your inbox (and your spam folder).`)}`,
   note: "You applied through the EliteScholars hiring page.",
 });
@@ -105,11 +105,37 @@ export const BRAND_ASSETS = [
   { label: "Logo (transparent background)", url: `${APP}/brand/elitescholars-logo-transparent.png`, bg: "#9ca3af" },
   { label: "Logo (black background)", url: `${APP}/brand/elitescholars-logo-black-background.png`, bg: "#000000" },
 ];
-export const isVideoJob = (job) => job && job.kind === "video_editor";
+export const isSalesJob = (job) => !!job && job.kind === "sales_specialist";
+// Both the volunteer video editor and the sales role use the same task pipeline: task email, timed upload, approval, timed group join.
+export const isVideoJob = (job) => !!job && (job.kind === "video_editor" || job.kind === "sales_specialist");
+export const TASK_KINDS = ["video_editor", "sales_specialist"];
 const VSTEPS = ["Apply", "Task", "Join the group"];
 const hoursText = (h) => (h % 24 === 0 ? `${h / 24} day${h / 24 === 1 ? "" : "s"}` : `${h} hours`);
 const volunteer = callout("<b>This is a volunteer role.</b> It is unpaid. You will build experience, a portfolio piece and a place on our team.", "#6d28d9", "#f5f3ff");
 const assetsHtml = () => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 4px"><tr>${BRAND_ASSETS.map((a) => `<td align="center" style="width:50%;padding:4px"><a href="${a.url}" style="text-decoration:none"><div style="background:${a.bg};border-radius:14px;padding:10px"><img src="${a.url}" alt="${esc(a.label)}" width="120" style="display:block;margin:0 auto;max-width:100%;height:auto"></div><div style="font-size:12px;color:${PURPLE};font-weight:700;margin-top:6px">${esc(a.label)}<br>Tap to download</div></a></td>`).join("")}</tr></table>`;
+
+// ───────── Sales Call Specialist (full-time, remote) ─────────
+export const SALES_BRIEF = [
+  `Read <b>elitescholars.site</b> and <b>elitescholars.site/school</b> properly. Open the app, look at what students get, and see what we offer schools.`,
+  "Record a <b>30 to 60 second video</b> of yourself pitching EliteScholars to a school, as if you were on a call with the proprietor or head of school.",
+  "Introduce yourself and EliteScholars, name the problem it solves for the school, say what the school gets, and end with a clear next step (a demo or a meeting).",
+  "Speak in your own words and look at the camera. <b>Do not read a script word for word</b> and do not use AI to write it for you.",
+  "Record in a quiet place with good light. A phone is fine. Landscape or portrait both work.",
+  "Keep it between <b>30 and 60 seconds</b>. Anything much shorter or longer scores lower.",
+];
+export const SALES_VIDEO_EXT = /\.(mp4|mov|webm)$/i;
+const fullTime = callout("<b>This is a full-time, remote role.</b> You will introduce EliteScholars to schools over calls. Our screening task is the first thing we look at.", "#6d28d9", "#f5f3ff");
+export const salesTaskEmail = ({ name, job, link, dueAt, hours }) => layout({
+  preheader: `Your screening task is ready. You have ${hoursText(hours)}`, emoji: "📞", heading: "Your screening task is ready",
+  body: `${progress(2, VSTEPS)}${hi(name)}<p style="margin:0 0 12px">Thank you for applying for <b>${esc(job.title)}</b> at EliteScholars. Here is your screening task.</p>
+${fullTime}
+${callout(`⏰ <b>You have ${esc(hoursText(hours))}.</b> Send your video before <b>${esc(fmtWhen(dueAt))}</b>. When the time is up, the link closes and we cannot accept it.`, "#ef4444", "#fef2f2")}
+<p style="margin:14px 0 6px;font-weight:800">Record a 30 to 60 second school pitch</p>
+${stepCards(SALES_BRIEF)}
+<p style="margin:8px 0 0;font-size:13px;line-height:1.7;color:#4b4570">Start here: <a href="${APP}" style="color:${PURPLE};font-weight:700">elitescholars.site</a> and <a href="${APP}/school" style="color:${PURPLE};font-weight:700">elitescholars.site/school</a>.</p>
+<p style="margin:14px 0 0">When it is ready, upload your video with the button below.</p>`,
+  cta: { label: "Submit my pitch", url: link },
+});
 
 export const videoTaskEmail = ({ name, job, link, dueAt, hours }) => layout({
   preheader: `Your screening task is ready. You have ${hoursText(hours)}`, emoji: "🎬", heading: "Your video task is ready",
@@ -127,19 +153,19 @@ ${stepCards(VIDEO_DIRECTION)}
 });
 
 export const videoGroupEmail = ({ name, job, link, deadline, hours }) => layout({
-  preheader: "You passed. Join the volunteer group chat", emoji: "🎉", heading: "You passed. Welcome aboard!",
-  body: `${progress(3, VSTEPS)}${hi(name)}<p style="margin:0 0 12px">We watched your video and we would love to have you as a <b>${esc(job.title)}</b>. Well done.</p>
-${volunteer}
+  preheader: isSalesJob(job) ? "You passed. Join the team group chat" : "You passed. Join the volunteer group chat", emoji: "🎉", heading: "You passed. Welcome aboard!",
+  body: `${progress(3, VSTEPS)}${hi(name)}<p style="margin:0 0 12px">We watched your ${isSalesJob(job) ? "pitch" : "video"} and we would love to have you as a <b>${esc(job.title)}</b>. Well done.</p>
+${isSalesJob(job) ? "" : volunteer}
 ${callout(`⏰ <b>Join before ${esc(fmtWhen(deadline))}.</b> You have ${esc(hoursText(hours))}. After that, this invitation expires.`, "#f5b400", "#fffbeb")}`,
   cta: { label: "Join the group chat", url: link },
 });
 
 export const videoWelcomeEmail = ({ name, job }) => layout({
   preheader: "Welcome to the team. Here is how we work", emoji: "🤝", heading: "Welcome to the team!",
-  body: `${hi(name)}<p style="margin:0 0 12px">You are officially part of EliteScholars as a volunteer <b>${esc(job.title)}</b>. We are glad to have you.</p>
+  body: `${hi(name)}<p style="margin:0 0 12px">You are officially part of EliteScholars as ${isSalesJob(job) ? "a" : "a volunteer"} <b>${esc(job.title)}</b>. We are glad to have you.</p>
 ${stepCards([
-    "Watch the group chat for video requests and briefs.",
-    "<b>Stay active.</b> We do not chase volunteers one by one. Please deliver on time and keep an eye on the group.",
+    isSalesJob(job) ? "Watch the group chat for announcements, leads and briefs." : "Watch the group chat for video requests and briefs.",
+    isSalesJob(job) ? "<b>Stay active.</b> We do not chase team members one by one. Deliver on time and keep an eye on the group." : "<b>Stay active.</b> We do not chase volunteers one by one. Please deliver on time and keep an eye on the group.",
     "Have a question about your own work? Send the admin a direct message (DM).",
     "Have a general question? Ask it in the group chat so everyone can learn from the answer.",
   ])}
@@ -148,7 +174,7 @@ ${callout("<b>Please note:</b> we will not message you individually to remind yo
 
 export const videoExpiredEmail = ({ name, job }) => layout({
   preheader: `Update on your ${job.title} application`, emoji: "⌛", heading: "The task window has closed",
-  body: `${hi(name)}<p style="margin:0 0 12px">The time for the <b>${esc(job.title)}</b> screening task has ended, and we did not receive your video, so we cannot take your application further this time.</p><p style="margin:0">You are welcome to apply again when we open new roles. Thank you for your interest. 💜</p>`,
+  body: `${hi(name)}<p style="margin:0 0 12px">The time for the <b>${esc(job.title)}</b> screening task has ended, and we did not receive your ${isSalesJob(job) ? "pitch" : "video"}, so we cannot take your application further this time.</p><p style="margin:0">You are welcome to apply again when we open new roles. Thank you for your interest. 💜</p>`,
 });
 
 export const rejectedEmail = ({ name, job }) => layout({
@@ -162,9 +188,10 @@ export async function sendInvite(sb, job, app) {
   if (isVideoJob(job)) {
     const hours = job.task_duration_h || 48;
     const dueAt = new Date(Date.now() + hours * 3600000).toISOString();
-    const ok = await sendHtml(app.email, `Your volunteer video task (you have ${hoursText(hours)})`, videoTaskEmail({ name: app.name, job, link, dueAt, hours }));
+    const sales = isSalesJob(job);
+    const ok = await sendHtml(app.email, sales ? `Your screening task: a 30 to 60 second school pitch (you have ${hoursText(hours)})` : `Your volunteer video task (you have ${hoursText(hours)})`, (sales ? salesTaskEmail : videoTaskEmail)({ name: app.name, job, link, dueAt, hours }));
     await sb.from("hiring_applications").update({ status: "invited", invited_at: nowIso, task_due_at: dueAt }).eq("id", app.id);
-    await logEvent(sb, job.id, app.id, "invite", `Video task ${ok ? "emailed to" : "could not be emailed to"} ${app.name}. Due in ${hoursText(hours)}`);
+    await logEvent(sb, job.id, app.id, "invite", `${isSalesJob(job) ? "Pitch task" : "Video task"} ${ok ? "emailed to" : "could not be emailed to"} ${app.name}. Due in ${hoursText(hours)}`);
     return ok;
   }
   const ok = await sendHtml(app.email, `Next step for ${job.title}: your research task`, researchBriefEmail({ name: app.name, job, link }));
@@ -179,7 +206,7 @@ export async function sendApproval(sb, job, app) {
     const hours = job.join_duration_h || 48;
     const deadline = new Date(Date.now() + hours * 3600000).toISOString();
     const link = `${APP}/api/hire/go?t=${app.token}`;
-    const ok = await sendHtml(app.email, "You passed: join the EliteScholars volunteer group 🎉", videoGroupEmail({ name: app.name, job, link, deadline, hours }));
+    const ok = await sendHtml(app.email, isSalesJob(job) ? "You passed: join the EliteScholars team group 🎉" : "You passed: join the EliteScholars volunteer group 🎉", videoGroupEmail({ name: app.name, job, link, deadline, hours }));
     await sb.from("hiring_applications").update({ status: "approved", approved_at: new Date().toISOString(), group_deadline_at: deadline, group_sent_at: new Date().toISOString() }).eq("id", app.id);
     await logEvent(sb, job.id, app.id, "approved", `${app.name} approved. Group chat link ${ok ? "emailed" : "could not be emailed"} (join within ${hoursText(hours)})`);
     return ok;
@@ -207,7 +234,7 @@ export async function onGroupClick(sb, job, app) {
   const claim = await sb.from("hiring_applications").update({ group_clicked_at: now, welcomed_at: now, ...(video ? { status: "joined", joined_at: now } : {}) }).eq("id", app.id).is("welcomed_at", null).select("id");
   if (claim.data && claim.data.length) {
     await logEvent(sb, job.id, app.id, "group_click", `${app.name} opened the group chat link`);
-    if (video) await logEvent(sb, job.id, app.id, "joined", `${app.name} joined the volunteer group`);
+    if (video) await logEvent(sb, job.id, app.id, "joined", `${app.name} joined the ${isSalesJob(job) ? "team" : "volunteer"} group`);
     const ok = await sendHtml(app.email, "Welcome to the EliteScholars team 🤝", video ? videoWelcomeEmail({ name: app.name, job }) : welcomeEmail({ name: app.name, job }));
     await logEvent(sb, job.id, app.id, "welcomed", `Welcome email ${ok ? "sent to" : "could not be sent to"} ${app.name}`);
   }
@@ -219,12 +246,12 @@ export async function processDue(sb) {
   const out = { invited: 0, approved: 0 };
   try {
     // Volunteer video jobs: the task window and the join window close by themselves.
-    const { data: vjobs } = await sb.from("hiring_jobs").select("*").eq("kind", "video_editor");
+    const { data: vjobs } = await sb.from("hiring_jobs").select("*").in("kind", TASK_KINDS);
     for (const vj of vjobs || []) {
       const { data: late } = await sb.from("hiring_applications").select("*").eq("job_id", vj.id).eq("status", "invited").lt("task_due_at", now);
       for (const a of late || []) {
         const c = await sb.from("hiring_applications").update({ status: "expired" }).eq("id", a.id).eq("status", "invited").select("id");
-        if (c.data && c.data.length) { await sendHtml(a.email, `Update on your ${vj.title} application`, videoExpiredEmail({ name: a.name, job: vj })); await logEvent(sb, vj.id, a.id, "expired", `${a.name} did not send the video in time. Closed`); }
+        if (c.data && c.data.length) { await sendHtml(a.email, `Update on your ${vj.title} application`, videoExpiredEmail({ name: a.name, job: vj })); await logEvent(sb, vj.id, a.id, "expired", `${a.name} did not send the ${isSalesJob(vj) ? "pitch" : "video"} in time. Closed`); }
       }
       const { data: nojoin } = await sb.from("hiring_applications").select("*").eq("job_id", vj.id).eq("status", "approved").lt("group_deadline_at", now);
       for (const a of nojoin || []) {
@@ -232,7 +259,7 @@ export async function processDue(sb) {
         if (c.data && c.data.length) await logEvent(sb, vj.id, a.id, "expired", `${a.name} did not join the group before the deadline. Invitation expired`);
       }
     }
-    const { data: jobs } = await sb.from("hiring_jobs").select("*").eq("open", true).neq("kind", "video_editor");
+    const { data: jobs } = await sb.from("hiring_jobs").select("*").eq("open", true).not("kind", "in", "(video_editor,sales_specialist)");
     for (const job of jobs || []) {
       if (job.auto_email && job.apply_deadline && job.apply_deadline <= now && !job.invites_sent_at) {
         const claim = await sb.from("hiring_jobs").update({ invites_sent_at: now }).eq("id", job.id).is("invites_sent_at", null).select("id");
