@@ -117,8 +117,9 @@ const assetsHtml = () => `<table role="presentation" width="100%" cellpadding="0
 // ───────── Sales Call Specialist (full-time, remote) ─────────
 export const SALES_BRIEF = [
   `Read <b>elitescholars.site</b> and <b>elitescholars.site/school</b> properly. Open the app, look at what students get, and see what we offer schools.`,
-  "Record a <b>30 to 60 second video</b> of yourself pitching EliteScholars to a school, as if you were on a call with the proprietor or head of school.",
-  "Introduce yourself and EliteScholars, name the problem it solves for the school, say what the school gets, and end with a clear next step (a demo or a meeting).",
+  "<b>Your scenario:</b> you are calling <b>Mrs Adeyemi, the proprietor of Greenfield Heritage College</b>, a private secondary school in Lekki, Lagos with about 400 students from JSS1 to SS3. The school is made up for this task. She is busy and a little unsure, and she cares about WAEC and JAMB results and about keeping parents happy.",
+  "Record a <b>30 to 60 second video</b> of yourself pitching EliteScholars to her, as if this were the real call. Greet her by name and use the school's name.",
+  "Introduce yourself and EliteScholars, name the problem it solves for a school like hers, say what the school gets, and end with a clear next step (a short demo or a meeting).",
   "Speak in your own words and look at the camera. <b>Do not read a script word for word</b> and do not use AI to write it for you.",
   "Record in a quiet place with good light. A phone is fine. Landscape or portrait both work.",
   "Keep it between <b>30 and 60 seconds</b>. Anything much shorter or longer scores lower.",
