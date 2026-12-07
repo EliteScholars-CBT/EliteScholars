@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import logo from '../assets/elite-scholars-logo.png';
+import '../styles/desktop.css';
 import ChallengeNotification from './ChallengeNotification';
 import Icon from './Icon';
 
@@ -26,8 +28,15 @@ export default function BottomNav({ currentScreen, onNavigate, userEmail }) {
     'game',
   ]);
 
+  // Tells the stylesheet the side nav is on screen (desktop dashboard layout)
+  useEffect(() => {
+    document.body.classList.add('has-side-nav');
+    return () => document.body.classList.remove('has-side-nav');
+  }, []);
+
   return (
     <div className="bottom-nav" role="navigation" aria-label="Main navigation">
+      <div className="side-brand"><img src={logo} alt="" /><span>Elite<b>Scholars</b></span></div>
       {navItems.map((item) => {
         const isActive =
           item.id === 'subjects' ? STUDY_SCREENS.has(currentScreen) : currentScreen === item.id;

@@ -1,0 +1,131 @@
+/* ============================================================================
+   DESKTOP DASHBOARD LAYOUT (>= 1100px)
+   Same look, same colours (light + dark via existing variables) — only the
+   layout changes: the bottom tabs become a left sidebar and the app uses the
+   whole window instead of a phone-sized frame. Scoped to body.has-side-nav,
+   which BottomNav sets while the main tabs are visible.
+   ============================================================================ */
+.side-brand { display: none; }
+
+@media (min-width: 1100px) {
+  :root { --side-w: 248px; }
+
+  body.has-side-nav {
+    padding: 0 !important;
+    display: block !important;
+    overflow: auto !important;
+    background: var(--bg-primary, #F6F2FF);
+  }
+  body.has-side-nav.dark-mode { background: var(--bg-primary, #0f0b1e); }
+  body.has-side-nav::before,
+  body.has-side-nav::after { display: none !important; }
+
+  /* The app fills the window, to the right of the sidebar */
+  body.has-side-nav .phone {
+    max-width: none !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    margin-left: var(--side-w) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    animation: none !important;
+    overflow: visible;
+  }
+  body.has-side-nav .scr { max-height: none !important; min-height: 100dvh; }
+  body.has-side-nav .scroll {
+    padding-left: max(36px, calc((100% - 1120px) / 2)) !important;
+    padding-right: max(36px, calc((100% - 1120px) / 2)) !important;
+    padding-bottom: 48px !important;
+  }
+  body.has-side-nav .page,
+  body.has-side-nav .shop-body { padding-bottom: 48px !important; }
+  body.has-side-nav .shop-body { max-width: 1120px; margin-inline: auto; }
+
+  /* Sidebar */
+  body.has-side-nav .bottom-nav {
+    position: fixed !important;
+    top: 0; bottom: 0 !important; left: 0 !important; right: auto !important;
+    width: var(--side-w) !important;
+    transform: none !important;
+    height: 100dvh;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 6px;
+    padding: 22px 14px 18px !important;
+    border-radius: 0 !important;
+    border-top: none !important;
+    border-right: 1px solid var(--border-color, rgba(124,58,237,.14));
+    background: var(--card-bg, #fff);
+    box-shadow: 4px 0 24px rgba(46, 16, 101, 0.06);
+    z-index: 100;
+  }
+  body.has-side-nav.dark-mode .bottom-nav { box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35); }
+
+  body.has-side-nav .side-brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 10px 22px;
+    font-weight: 700; font-size: 18px; letter-spacing: -0.01em;
+    color: var(--text-primary, #2E1065);
+  }
+  body.has-side-nav .side-brand img { width: 36px; height: 36px; border-radius: 10px; object-fit: contain; }
+  body.has-side-nav .side-brand span b { color: #7C3AED; }
+  body.has-side-nav.dark-mode .side-brand span b { color: #FFC53D; }
+
+  body.has-side-nav .bottom-nav-item {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    text-align: left;
+  }
+  body.has-side-nav .bottom-nav-item:not(.active):hover {
+    background: rgba(124, 58, 237, 0.08);
+  }
+  body.has-side-nav .bottom-nav-item.active {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.16), rgba(255, 197, 61, 0.16));
+    box-shadow: inset 3px 0 0 #7C3AED;
+  }
+  body.has-side-nav.dark-mode .bottom-nav-item.active { box-shadow: inset 3px 0 0 #FFC53D; }
+  body.has-side-nav .bottom-nav-icon { display: flex; align-items: center; justify-content: center; width: 26px; }
+  body.has-side-nav .bottom-nav-label {
+    font-size: 15px !important; font-weight: 600; max-width: none; padding: 0;
+    opacity: 1; color: var(--text-secondary, #6b5b95);
+  }
+  body.has-side-nav .bottom-nav-label.active-label { color: var(--text-primary, #2E1065); }
+  body.has-side-nav.dark-mode .bottom-nav-label.active-label { color: #FFC53D; }
+
+  /* Fixed bottom bars (start button etc.) must clear the sidebar */
+  body.has-side-nav .start-button-container {
+    left: var(--side-w) !important;
+    right: 0 !important;
+    width: auto !important;
+    transform: none !important;
+    padding-left: max(36px, calc((100% - 1120px) / 2));
+    padding-right: max(36px, calc((100% - 1120px) / 2));
+  }
+
+  /* Dashboard grids */
+  body.has-side-nav .subjects-card-container {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 18px;
+  }
+  body.has-side-nav .shop-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+  }
+}
+
+@media (min-width: 1500px) {
+  :root { --side-w: 272px; }
+  body.has-side-nav .scroll {
+    padding-left: max(48px, calc((100% - 1240px) / 2)) !important;
+    padding-right: max(48px, calc((100% - 1240px) / 2)) !important;
+  }
+}
