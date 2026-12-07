@@ -60,7 +60,9 @@ export function HireApply() {
     rd.readAsDataURL(file);
   };
   const submit = async (e) => {
-    e.preventDefault(); setBusy(true); setErr('');
+    e.preventDefault(); setErr('');
+    if (!cv || !cv.data) { setErr('Please upload your CV (PDF or Word). It is required to apply.'); return; }
+    setBusy(true);
     const d = await call('apply', { method: 'POST', body: { slug, ...f, cv } });
     setBusy(false);
     if (!d.success) { setErr(d.error || 'Something went wrong.'); return; }
@@ -71,15 +73,17 @@ export function HireApply() {
   if (!job) return <Shell><h1>Link not valid</h1><p className="hire-mute">{err}</p></Shell>;
   if (done) return <Shell step={2}><div className="hire-big">✅</div><h1>Application received</h1><p className="hire-mute">{done}</p><div className="hire-closed">Next: open the email we sent and complete your task.</div></Shell>;
   const open = job.phase === 'applying';
-  const vid = job.kind === 'video_editor';
+  const sales = job.kind === 'sales_specialist';
+  const vid = job.kind === 'video_editor' || sales;
+  const hrsTxt = job.taskHours % 24 === 0 ? `${job.taskHours / 24} days` : `${job.taskHours} hours`;
   return (
     <Shell step={1}>
-      <div className="hire-tagrow"><span className="hire-tag">{vid ? 'Volunteer role' : 'We are hiring'}</span></div>
+      <div className="hire-tagrow"><span className="hire-tag">{sales ? 'Full-time · Remote' : vid ? 'Volunteer role' : 'We are hiring'}</span></div>
       <h1>{job.title}</h1>
       {job.description && <p className="hire-desc">{job.description}</p>}
       <ul className="hire-facts">
-        {vid ? <li><i>🤝</i><span><b>Volunteer role.</b> Unpaid, but you build your portfolio and join a creative team</span></li> : <li><i>💰</i><span><b>{job.commissionPct}% commission</b> on every paying student you bring</span></li>}
-        <li><i>{vid ? '🎬' : '📝'}</i><span>{vid ? `Apply here. We email you a short video task straight away, and you have ${job.taskHours % 24 === 0 ? `${job.taskHours / 24} days` : `${job.taskHours} hours`} to send it` : 'Apply here, then complete a short research task we email you'}</span></li>
+        {sales ? <li><i>🏠</i><span><b>Full-time, remote role.</b> You introduce EliteScholars to schools over calls</span></li> : vid ? <li><i>🤝</i><span><b>Volunteer role.</b> Unpaid, but you build your portfolio and join a creative team</span></li> : <li><i>💰</i><span><b>{job.commissionPct}% commission</b> on every paying student you bring</span></li>}
+        <li><i>{sales ? '📞' : vid ? '🎬' : '📝'}</i><span>{sales ? `Apply here. We email you a screening task straight away: record a 30 to 60 second pitch introducing EliteScholars to a school. You have ${hrsTxt} to send it` : vid ? `Apply here. We email you a short video task straight away, and you have ${hrsTxt} to send it` : 'Apply here, then complete a short research task we email you'}</span></li>
         {job.applyDeadline && <li><i>⏰</i><span>Applications {open ? 'close' : 'closed'}: <b>{when(job.applyDeadline)}</b></span></li>}
       </ul>
       {!open ? <div className="hire-closed">Applications for this role are closed.</div> : (
@@ -87,9 +91,9 @@ export function HireApply() {
           <label>Full name<input value={f.name} onChange={set('name')} autoComplete="name" required /></label>
           <label>Email<input type="email" value={f.email} onChange={set('email')} autoComplete="email" required /></label>
           <label>WhatsApp number<input type="tel" value={f.whatsapp} onChange={set('whatsapp')} placeholder="e.g. 0803 000 0000" autoComplete="tel" required /></label>
-          <label>{vid ? 'Tell us about your editing experience and why we should choose you' : 'Why should we choose you?'}<textarea rows={5} value={f.why} onChange={set('why')} maxLength={1500} required /><small>{f.why.length}/1500</small></label>
-          <label>Your CV (PDF or Word only, up to 2.5 MB)<input type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={pickCv} />{cv && <small className="hire-file">✓ {cv.name}</small>}</label>
-          <label className="hire-check"><input type="checkbox" checked={f.accept} onChange={set('accept')} /> {vid ? 'I understand this is a volunteer (unpaid) role' : `I accept the ${job.commissionPct}% commission`}</label>
+          <label>{sales ? 'Tell us about your sales or customer-facing experience and why we should choose you' : vid ? 'Tell us about your editing experience and why we should choose you' : 'Why should we choose you?'}<textarea rows={5} value={f.why} onChange={set('why')} maxLength={1500} required /><small>{f.why.length}/1500</small></label>
+          <label>Your CV (required · PDF or Word only, up to 2.5 MB)<input type="file" required accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={pickCv} />{cv && <small className="hire-file">✓ {cv.name}</small>}</label>
+          <label className="hire-check"><input type="checkbox" checked={f.accept} onChange={set('accept')} /> {sales ? 'I can work full time and remotely' : vid ? 'I understand this is a volunteer (unpaid) role' : `I accept the ${job.commissionPct}% commission`}</label>
           {err && <div className="hire-err">{err}</div>}
           <button className="hire-btn" disabled={busy}>{busy ? 'Sending…' : 'Submit application'}</button>
         </form>
@@ -121,6 +125,7 @@ export function HireResearch() {
   if (!d && !err) return <Shell><p className="hire-mute">Loading…</p></Shell>;
   if (!d) return <Shell><h1>Link not valid</h1><p className="hire-mute">{err}</p></Shell>;
   if (d.kind === 'video_editor') return <VideoTask d={d} token={token} reload={load} />;
+  if (d.kind === 'sales_specialist') return <SalesTask d={d} token={token} reload={load} />;
   const can = ['invited', 'submitted'].includes(d.status) && !d.closed;
   return (
     <Shell step={['approved', 'joined'].includes(d.status) ? 3 : 2}>
@@ -238,6 +243,69 @@ function VideoTask({ d, token, reload }) {
               {err && <div className="hire-err">{err}</div>}
               {msg && <div className="hire-ok">{msg}</div>}
               <button className="hire-btn" disabled={busy}>{busy ? 'Uploading, keep this page open…' : d.status === 'submitted' ? 'Send a new video' : 'Submit my video'}</button>
+            </form>
+          ) : <div className="hire-closed">Submissions are closed.</div>}
+        </>
+      )}
+    </Shell>
+  );
+}
+
+
+// ── Sales Call Specialist: record a 30 to 60 second school pitch and upload it ──
+function SalesTask({ d, token, reload }) {
+  const [video, setVideo] = useState(null);
+  const [pct, setPct] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [msg, setMsg] = useState('');
+  const can = ['invited', 'submitted'].includes(d.status) && !d.closed;
+  const pickVideo = (e) => {
+    const f = e.target.files && e.target.files[0]; setErr('');
+    if (!f) { setVideo(null); return; }
+    if (!/\.(mp4|mov|webm)$/i.test(f.name)) { setErr('Upload your video as MP4, MOV or WEBM.'); e.target.value = ''; setVideo(null); return; }
+    if (f.size > MAX_BYTES) { setErr('That video is larger than 100 MB. Please compress it, then choose it again.'); e.target.value = ''; setVideo(null); return; }
+    setVideo(f);
+  };
+  const submit = async (e) => {
+    e.preventDefault(); setErr(''); setMsg('');
+    if (!video) { setErr('Choose your pitch video.'); return; }
+    setBusy(true); setPct(0);
+    try {
+      const u = await call('upload-url', { method: 'POST', body: { t: token, videoName: video.name } });
+      if (!u.success) throw new Error(u.error || 'Could not start the upload.');
+      try { await putFile(u.video, video, setPct); }
+      catch (ex) { throw new Error(ex.status === 413 ? 'That video is larger than 100 MB. Please compress it, then upload it again.' : 'The upload did not finish. Check your connection and try again.'); }
+      const r = await call('video-submit', { method: 'POST', body: { t: token, videoName: video.name } });
+      if (!r.success) throw new Error(r.error || 'Something went wrong.');
+      setMsg(r.message); reload();
+    } catch (ex) { setErr(ex.message || 'Something went wrong.'); }
+    setBusy(false);
+  };
+  const b = d.brief || { direction: [] };
+  return (
+    <Shell step={['approved', 'joined'].includes(d.status) ? 3 : 2}>
+      <div className="hire-tagrow"><span className="hire-tag">Full-time · Remote</span></div>
+      <h1>Your screening task</h1>
+      <p className="hire-mute">Hi {d.name.split(' ')[0]}, for <b>{d.job.title}</b>.</p>
+      {['approved', 'joined'].includes(d.status) && <div className="hire-ok">You passed. Check your email for the group chat link.</div>}
+      {d.status === 'rejected' && <div className="hire-closed">Thank you for applying. We are not taking you forward this time.</div>}
+      {d.status === 'expired' && <div className="hire-closed">The time for this task has ended.</div>}
+      {['invited', 'submitted'].includes(d.status) && (
+        <>
+          {d.dueAt && <div className={d.closed ? 'hire-closed' : 'hire-warn'}>{d.closed ? 'The deadline has passed: ' : 'Send your video before '}<b>{when(d.dueAt)}</b></div>}
+          <h3 className="hire-h3">Record a 30 to 60 second school pitch</h3>
+          <ul className="hire-dir">{b.direction.map((t) => <li key={t}>{stripTags(t)}</li>)}</ul>
+          <p className="hire-mute">Start here: <a href="/" target="_blank" rel="noreferrer">elitescholars.site</a> and <a href="/school" target="_blank" rel="noreferrer">elitescholars.site/school</a>.</p>
+          <h3 className="hire-h3">Upload</h3>
+          {d.status === 'submitted' && !msg && <div className="hire-ok">You have submitted ({d.videoName}). You can send a new one until the deadline.</div>}
+          {can ? (
+            <form onSubmit={submit} className="hire-form">
+              <label>Your pitch video (MP4, MOV or WEBM, up to 100 MB)<input type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" onChange={pickVideo} disabled={busy} />{video && <small className="hire-file">✓ {video.name} · {(video.size / 1048576).toFixed(1)} MB</small>}</label>
+              {busy && <div className="hire-prog"><div style={{ width: `${Math.round(pct * 100)}%` }} /><span>{pct ? `Uploading ${Math.round(pct * 100)}%` : 'Starting…'}</span></div>}
+              {err && <div className="hire-err">{err}</div>}
+              {msg && <div className="hire-ok">{msg}</div>}
+              <button className="hire-btn" disabled={busy}>{busy ? 'Uploading, keep this page open…' : d.status === 'submitted' ? 'Send a new video' : 'Submit my pitch'}</button>
             </form>
           ) : <div className="hire-closed">Submissions are closed.</div>}
         </>
