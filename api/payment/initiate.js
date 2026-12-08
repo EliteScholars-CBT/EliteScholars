@@ -38,6 +38,7 @@ async function run(req, res) {
   if (!shopItem && (typeof plan !== 'string' || !PLAN_NAMES[plan])) return sendErr(res, 'Invalid plan.');
   if (shopItem && shopItem.comingSoon) return sendErr(res, 'This book is not on sale yet. It is coming soon.', 400);
   if (shopItem && shopItem.kind === 'book') { // never charge twice for a book they already own
+    if (String(email).toLowerCase() === 'michaelokpegboro@gmail.com') return sendOk(res, { owned: true, bookId: shopItem.bookId }); // site owner reads every book free
     try {
       const { getSupabase } = await import('../_helpers/supabase.js');
       const { data } = await getSupabase().from('payments').select('id').eq('email', email).eq('plan', `shop:${shopItem.id}`).eq('status', 'successful').limit(1);

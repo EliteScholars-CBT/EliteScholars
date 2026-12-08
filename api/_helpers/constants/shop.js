@@ -19,7 +19,7 @@ export const SHOP_ITEMS = [
     id: 'shop_1',
     slug: 'jamb-key-points',
     kind: 'book',
-    comingSoon: true, // flip to false (or remove) when the full book is written
+    comingSoon: false,
     bookId: 'jamb-key-points',
     title: 'JAMB Key Points',
     tagline: 'Nine subjects. Every topic. One illustrated revision book.',
@@ -44,7 +44,7 @@ export const SHOP_ITEMS = [
     id: 'lekki_headmaster',
     slug: 'the-lekki-headmaster',
     kind: 'book',
-    comingSoon: true,
+    comingSoon: false,
     bookId: 'lekki-headmaster',
     title: 'The Lekki Headmaster: Study Guide',
     tagline: 'Plot, characters, themes and practice questions for the JAMB novel.',
