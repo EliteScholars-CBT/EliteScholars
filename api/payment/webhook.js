@@ -4,6 +4,7 @@
 import crypto from 'crypto';
 import { setCors, sendMethodNotAllowed } from '../_helpers/response.js';
 import { finalizePayment } from '../_helpers/payments.js';
+import { isMarketRef, finalizeMarketPayment } from '../_helpers/market.js';
 import { safeHandler } from "../_helpers/safe.js";
 
 const same = (a, b) => {
@@ -20,7 +21,7 @@ async function handler(req, res) {
 
   const txRef = req.body?.data?.tx_ref || req.body?.txRef;
   if (typeof txRef !== 'string' || !txRef) return res.status(200).end(); // nothing to do
-  try { await finalizePayment(txRef, 'webhook'); } catch (e) { console.error('[webhook]', e?.message); }
+  try { if (isMarketRef(txRef)) await finalizeMarketPayment(txRef); else await finalizePayment(txRef, 'webhook'); } catch (e) { console.error('[webhook]', e?.message); }
   return res.status(200).end(); // always 200 so Flutterwave doesn't keep retrying
 }
 

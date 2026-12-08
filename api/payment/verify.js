@@ -7,6 +7,7 @@ import { getPremiumStatus } from '../_helpers/premium.js';
 import { checkRateLimit } from '../_helpers/rateLimit.js';
 import { planFromTxRef } from '../_helpers/payments.js';
 import { clientIp } from '../_helpers/guard.js';
+import { isMarketRef, finalizeMarketPayment } from '../_helpers/market.js';
 
 const APP_URL = 'https://elitescholars.site';
 
@@ -17,7 +18,8 @@ export default async function handler(req, res) {
 
   const tx_ref = String(Array.isArray(req.query.tx_ref) ? req.query.tx_ref[0] : req.query.tx_ref || '');
   const school = planFromTxRef(tx_ref) === 'school'; // school plan payments go back to the school portal
-  const home = school ? `${APP_URL}/school-portal` : `${APP_URL}/app`;
+  const market = isMarketRef(tx_ref); // marketplace payments go back to the student's orders
+  const home = school ? `${APP_URL}/school-portal` : market ? `${APP_URL}/market/orders` : `${APP_URL}/app`;
   if (req.query.status === 'cancelled') return res.redirect(`${home}?payment=cancelled`);
   if (!tx_ref) return res.redirect(`${home}?payment=failed`);
   // This is a browser redirect, so never answer with raw JSON — send them back to the app.
@@ -27,6 +29,7 @@ export default async function handler(req, res) {
   } catch { /* limiter unavailable — carry on */ }
 
   try {
+    if (market) { const m = await finalizeMarketPayment(tx_ref); return res.redirect(`${APP_URL}/market/orders?${m.ok ? 'paid=1' : 'payment=failed'}`); }
     const r = await finalizePayment(tx_ref, 'redirect');
     if (!r.ok) return res.redirect(`${home}?payment=failed`);
     if (school) return res.redirect(`${home}?payment=success`);
