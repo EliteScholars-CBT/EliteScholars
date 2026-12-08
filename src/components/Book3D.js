@@ -82,7 +82,18 @@ const SHOW_CARD = [
   { y: -30, x: 6, open: false, d: 1800 },
 ];
 
-export default function Book3D({ book, size = 240, interactive = true, hint = true, auto = true }) {
+// Each book gets its own choreography (direction, order, pace, start delay) so a row of books never moves in step.
+const hashOf = (str) => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; };
+const PACE = [1, 1.25, 0.85, 1.4];
+function choreo(script, key) {
+  const h = hashOf(String(key || 'book'));
+  const flip = h % 2 ? -1 : 1;                 // turns left or right first
+  const spin = script.map((st) => ({ ...st, y: flip === -1 ? -st.y - 60 : st.y, d: Math.round(st.d * PACE[(h >> 3) % PACE.length]) }));
+  const rot = (h >> 5) % spin.length;          // starts at a different point in the show
+  return { steps: spin.slice(rot).concat(spin.slice(0, rot)), delay: 300 + ((h >> 9) % 5) * 700 };
+}
+
+export default function Book3D({ book, size = 240, interactive = true, auto = true }) {
   const cover = book.cover || { from: '#1e1b4b', to: '#4338ca', accent: '#F5B82E', motif: 'jamb' };
   const subjects = book.subjects || [];
   const w = size, h = Math.round(size * 1.42), d = Math.round(size * 0.2);
@@ -99,7 +110,7 @@ export default function Book3D({ book, size = 240, interactive = true, hint = tr
 
   useEffect(() => {
     if (!auto || reduce.current) return undefined;
-    const script = interactive ? SHOW : SHOW_CARD;
+    const { steps: script, delay } = choreo(interactive ? SHOW : SHOW_CARD, book.bookId || book.id || book.title);
     let i = 0; let timer;
     const run = () => {
       if (Date.now() < pause.current) { timer = setTimeout(run, 800); return; }
@@ -107,9 +118,9 @@ export default function Book3D({ book, size = 240, interactive = true, hint = tr
       setRot({ y: st.y, x: st.x }); setOpen(st.open);
       i += 1; timer = setTimeout(run, st.d);
     };
-    run();
+    timer = setTimeout(run, delay);
     return () => clearTimeout(timer);
-  }, [auto, interactive]);
+  }, [auto, interactive, book.bookId, book.id, book.title]);
 
   const onDown = (e) => {
     if (!interactive) return;
@@ -195,12 +206,6 @@ export default function Book3D({ book, size = 240, interactive = true, hint = tr
         </div>
         <div className="b3d-shadow" />
       </div>
-      {interactive && (
-        <div className="b3d-ctl">
-          <button type="button" className="b3d-btn" onClick={() => { moved.current = false; toggle(); }}>{open ? 'Close the book' : 'Open the book'}</button>
-          {hint && <span className="b3d-hint">Drag to turn it around</span>}
-        </div>
-      )}
     </div>
   );
 }
