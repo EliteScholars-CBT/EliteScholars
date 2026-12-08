@@ -45,6 +45,9 @@ import adminSchools from "./_routes/admin-schools.js";
 import adminActivityPlus from "./_routes/admin-activity-plus.js";
 import squadChat from "./_routes/squad-chat.js";
 import hiring from "./_routes/hiring.js";
+import merchant from "./_routes/merchant.js";
+import market from "./_routes/market.js";
+import adminMarket from "./_routes/admin-market.js";
 import adminPayroll from "./_routes/admin-payroll.js";
 import nudge from "./_routes/nudge.js";
 import library from "./_routes/library.js";
@@ -156,6 +159,30 @@ const ROUTES = {
   "admin/payouts": withOp(adminPartners, "payouts"),
   "admin/payout-action": withOp(adminPartners, "payout-action"),
   "admin/settings": withOp(adminPartners, "settings"),
+  "merchant/signup": withOp(merchant, "signup"),
+  "merchant/login": withOp(merchant, "login"),
+  "merchant/me": withOp(merchant, "me"),
+  "merchant/profile": withOp(merchant, "profile"),
+  "merchant/bank": withOp(merchant, "bank"),
+  "merchant/password": withOp(merchant, "password"),
+  "merchant/image-url": withOp(merchant, "image-url"),
+  "merchant/listing-save": withOp(merchant, "listing-save"),
+  "merchant/listing-submit": withOp(merchant, "listing-submit"),
+  "merchant/listing-status": withOp(merchant, "listing-status"),
+  "merchant/order-fulfil": withOp(merchant, "order-fulfil"),
+  "merchant/review-reply": withOp(merchant, "review-reply"),
+  "merchant/payout": withOp(merchant, "payout"),
+  "market/list": withOp(market, "list"),
+  "market/item": withOp(market, "item"),
+  "market/checkout": withOp(market, "checkout"),
+  "market/my-orders": withOp(market, "my-orders"),
+  "market/review": withOp(market, "review"),
+  "admin/market-overview": withOp(adminMarket, "overview"),
+  "admin/market-listing-review": withOp(adminMarket, "listing-review"),
+  "admin/market-merchant-action": withOp(adminMarket, "merchant-action"),
+  "admin/market-order-refund": withOp(adminMarket, "order-refund"),
+  "admin/market-review-action": withOp(adminMarket, "review-action"),
+  "admin/market-payout-action": withOp(adminMarket, "payout-action"),
   "hire/job": withOp(hiring, "job"),
   "hire/apply": withOp(hiring, "apply"),
   "hire/research": withOp(hiring, "research"),
