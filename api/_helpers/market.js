@@ -10,7 +10,7 @@ export const DEFAULT_RATE = 10;
 export const MIN_PAYOUT = 2000;
 export const TYPES = ["digital", "service", "physical"];
 export const TYPE_LABEL = { digital: "Digital product", service: "Service", physical: "Physical item" };
-export const CATEGORIES = ["Books & notes", "Past questions", "Courses & lessons", "Tutoring & coaching", "Exam registration help", "Stationery & gadgets", "Uniforms & clothing", "Food & snacks", "Other"];
+export const CATEGORIES = ["Books & notes", "Past questions", "Courses & lessons", "Exam registration help", "CV & resume writing", "Cover letters & LinkedIn", "Scholarship & admission essays", "Document typing & editing", "Graphic design & logos", "Slides & presentations", "Photography & video", "Printing & branding", "Phones & gadgets", "Computer accessories", "Websites & apps", "Clothing & fashion", "Shoes & bags", "Uniforms", "Jewellery & accessories", "Stationery & school supplies", "Hostel & room essentials", "Beauty & skincare", "Other"];
 export const FIELDS_NEEDING_REVIEW = ["title", "summary", "description", "price_ngn", "type", "delivery_url", "image_path", "category"];
 
 export const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
