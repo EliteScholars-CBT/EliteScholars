@@ -42,6 +42,9 @@ const GamePage = lazyRetry(() => import('./pages/GamePage'));
 const SchoolPortal = lazyRetry(() => import('./pages/SchoolPortal'));
 import NextRedirect from './components/NextRedirect';
 const ShopPage = lazyRetry(() => import('./pages/ShopPage'));
+const Merchants = lazyRetry(() => import('./pages/Merchants'));
+const MerchantDash = lazyRetry(() => import('./pages/MerchantDash'));
+const Market = lazyRetry(() => import('./pages/Market'));
 const BookReader = lazyRetry(() => import('./pages/BookReader'));
 
 const rootElement = document.getElementById('root');
@@ -68,6 +71,10 @@ root.render(
           <Route path="/app/*" element={<App />} />
 
           {/* Public book shop (3D previews, free samples) and the in-app reader for bought books */}
+          <Route path="/merchants" element={<Merchants />} />
+          <Route path="/merchants/dashboard" element={<MerchantDash />} />
+          <Route path="/market" element={<Market />} />
+          <Route path="/market/:id" element={<Market />} />
           <Route path="/shop" element={<ShopPage />} />
           <Route path="/shop/:slug" element={<ShopPage />} />
           <Route path="/read" element={<BookReader />} />
