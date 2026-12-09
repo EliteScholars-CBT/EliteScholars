@@ -1,7 +1,9 @@
 /* Merchant landing + dashboard + student marketplace. Fixed dark violet theme (same family as the partner portal). */
 .mk { --bg:#0B0720; --bg2:#120B2E; --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.09); --line:rgba(255,255,255,.12); --txt:#F5F3FF; --sub:#C4B8EA; --mute:#9488C4; --v:#7C3AED; --v2:#A78BFA; --gold:#FBBF24; --ok:#34D399; --warn:#F59E0B; --bad:#F87171; --blue:#60A5FA;
   font-family: 'Poppins', system-ui, sans-serif; color: var(--txt); background: var(--bg); min-height: 100vh; overflow-x: clip; position: relative; }
-body:has(.mk:not(.mk-embed)) { background: #0B0720; }
+html:has(.mk:not(.mk-embed)), body:has(.mk:not(.mk-embed)), #root:has(.mk:not(.mk-embed)) { background: #0B0720 !important; color-scheme: dark; }
+.mk:not(.mk-embed) { box-shadow: 0 0 0 100vmax #0B0720; clip-path: inset(0 -100vmax); }
+.mk-foot a { color: var(--sub); text-decoration: none; background: none; }
 .mk * { box-sizing: border-box; } .mk a { color: inherit; } .mk button, .mk input, .mk select, .mk textarea { font-family: inherit; }
 .mk::before, .mk::after { content:''; position: fixed; width: 420px; height: 420px; border-radius: 50%; filter: blur(80px); z-index: 0; pointer-events: none; }
 .mk::before { background: #7C3AED; opacity: .3; top: -140px; left: -140px; } .mk::after { background: #F59E0B; opacity: .13; bottom: -180px; right: -140px; }

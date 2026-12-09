@@ -1,7 +1,7 @@
 // /merchants — landing page + sign up / sign in for marketplace sellers. After signing in they go to /merchants/dashboard.
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Ic, naira, getToken, setToken, mcall } from '../utils/mkui';
+import { Ic, getToken, setToken, mcall } from '../utils/mkui';
 import '../styles/merchant.css';
 
 const FAQ = [
@@ -20,8 +20,6 @@ export default function Merchants() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [open, setOpen] = useState(0);
-  const [price, setPrice] = useState(5000);
-  const [sales, setSales] = useState(20);
   const formRef = useRef(null);
   const have = !!getToken();
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
@@ -38,7 +36,6 @@ export default function Merchants() {
     setErr(r.error || 'Something went wrong. Please try again.');
   }
 
-  const you = Math.round(price * 0.9);
   return (
     <div className="mk">
       <div className="mk-wrap">
@@ -51,7 +48,6 @@ export default function Merchants() {
         </nav>
 
         <header className="mk-hero">
-          <span className="mk-pill">Merchant programme</span>
           <h1>Sell your products and services to <em>students across Nigeria</em></h1>
           <p>Open a free merchant account, list what you offer and reach students already studying on Elite Scholars. We handle payments and trust. You keep 90% of every sale.</p>
           <div className="mk-cta">
@@ -77,34 +73,6 @@ export default function Merchants() {
             {[['book', 'Digital products', 'Notes, past questions, templates, courses and guides delivered instantly after payment.'], ['users', 'Services', 'Tutoring, coaching, essay help, registration assistance and more. Delivered by you, tracked by us.'], ['box', 'Physical items', 'Stationery, gadgets, uniforms and study materials. You deliver, we track the order.']].map(([ic, t, d]) => (
               <div className="mk-card" key={t}><div className="mk-ic"><Ic n={ic === 'book' ? 'list' : ic} size={22} /></div><h3>{t}</h3><p>{d}</p></div>
             ))}
-          </div>
-        </section>
-
-        <section className="mk-sec">
-          <h2>Built so you can see everything</h2>
-          <div className="mk-grid">
-            {[['chart', 'Live dashboard', 'Sales, views, conversion, repeat buyers and a daily revenue chart.'], ['star', 'Student feedback', 'Ratings and written reviews on every item, with the ability to reply.'], ['wallet', 'Clear wallet', 'Pending, available and paid-out money, and every fee shown on every order.'], ['shield', 'Trust built in', 'Reviewed listings, verified payments and refund protection for students.']].map(([ic, t, d]) => (
-              <div className="mk-card" key={t}><div className="mk-ic"><Ic n={ic} size={22} /></div><h3>{t}</h3><p>{d}</p></div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mk-sec">
-          <h2>What you would earn</h2>
-          <div className="mk-calc">
-            <div>
-              <label style={{ fontWeight: 700 }}>Price of your item: <b style={{ color: 'var(--gold)' }}>{naira(price)}</b>
-                <input type="range" min="500" max="50000" step="500" value={price} onChange={(e) => setPrice(Number(e.target.value))} /></label>
-              <label style={{ fontWeight: 700, display: 'block', marginTop: 14 }}>Sales per month: <b style={{ color: 'var(--gold)' }}>{sales}</b>
-                <input type="range" min="1" max="200" value={sales} onChange={(e) => setSales(Number(e.target.value))} /></label>
-              <small style={{ color: 'var(--mute)' }}>An example only. Real results depend on your product and audience.</small>
-            </div>
-            <div className="mk-split">
-              <div><span>Student pays</span><b>{naira(price)}</b></div>
-              <div><span>Elite Scholars (10%)</span><b>−{naira(price - you)}</b></div>
-              <div className="you"><span>You keep per sale</span><strong>{naira(you)}</strong></div>
-              <div><span>{sales} sales a month</span><b>{naira(you * sales)}</b></div>
-            </div>
           </div>
         </section>
 
