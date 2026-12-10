@@ -66,7 +66,7 @@ async function dashboard(p) {
   const prevM = new Date(Date.UTC(Number(ly.slice(0, 4)), Number(ly.slice(5, 7)) - 2, 1));
   const lastMonthStart = Date.UTC(prevM.getUTCFullYear(), prevM.getUTCMonth(), 1) - H;
   const yearStart = Date.parse(`${ly.slice(0, 4)}-01-01T00:00:00Z`) - H;
-  const sourcesBy = { today: srcFor(t0), week: srcFor(t0 - dow * D), month: srcFor(monthStart), lastmonth: srcFor(lastMonthStart, monthStart - 1), year: srcFor(yearStart), all: srcFor(0) };
+  const sourcesBy = { today: srcFor(t0), yesterday: srcFor(t0 - D, t0 - 1), week: srcFor(t0 - dow * D), month: srcFor(monthStart), lastmonth: srcFor(lastMonthStart, monthStart - 1), year: srcFor(yearStart), all: srcFor(0) };
   const sources = sourcesBy.month.sources;
   const st = students.data || [], cm = comms.data || [], po = payouts.data || [], ck = clicks.data || [];
 
