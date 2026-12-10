@@ -1,7 +1,7 @@
-// One set of time ranges for every dashboard: today, week, month, lastmonth, year, all.
+// One set of time ranges for every dashboard: today, yesterday, week, month, lastmonth, year, all.
 // All boundaries follow Nigerian time (UTC+1, no daylight saving). "This week" runs Monday to today.
 const H = 3600000, D = 86400000;
-export const PERIODS = ["today", "week", "month", "lastmonth", "year", "all"];
+export const PERIODS = ["today", "yesterday", "week", "month", "lastmonth", "year", "all"];
 export const ALL_FROM = "2026-10-01"; // the database started recording in October 2026
 
 const lagosISO = (ms) => new Date(ms + H).toISOString();
@@ -19,7 +19,8 @@ export function resolvePeriod(key, now = Date.now()) {
   const k = PERIODS.includes(String(key)) ? String(key) : "month";
   const today0 = dayStart(now), t = lagosISO(now);
   let from = today0, to = now, label = "Today";
-  if (k === "week") { const dow = (new Date(today0 + H).getUTCDay() + 6) % 7; from = today0 - dow * D; label = "This week (Mon to today)"; }
+  if (k === "yesterday") { from = today0 - D; to = today0 - 1; label = "Yesterday"; }
+  else if (k === "week") { const dow = (new Date(today0 + H).getUTCDay() + 6) % 7; from = today0 - dow * D; label = "This week (Mon to today)"; }
   else if (k === "month") { from = parseDay(`${t.slice(0, 7)}-01`); label = "This month"; }
   else if (k === "lastmonth") {
     const first = parseDay(`${t.slice(0, 7)}-01`);
@@ -32,7 +33,7 @@ export function resolvePeriod(key, now = Date.now()) {
   // the period to compare with (same days last week, same days of last month, ...). None for This year and All time.
   let prev = null;
   const span = to - from;
-  if (k === "today") prev = [from - D, to - D];
+  if (k === "today" || k === "yesterday") prev = [from - D, to - D];
   else if (k === "week") prev = [from - 7 * D, to - 7 * D];
   else if (k === "month" || k === "lastmonth") {
     const m0 = new Date(Date.UTC(Number(t.slice(0, 4)), Number(t.slice(5, 7)) - (k === "month" ? 2 : 3), 1));

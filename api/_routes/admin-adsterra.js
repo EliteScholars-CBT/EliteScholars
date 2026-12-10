@@ -1,4 +1,4 @@
-// Adsterra earnings for the admin "Adsterra earnings" tab. GET /api/admin/ads-adsterra?range=today|week|month|lastmonth|year|all&group_by=...
+// Adsterra earnings for the admin "Adsterra earnings" tab. GET /api/admin/ads-adsterra?range=today|yesterday|week|month|lastmonth|year|all&group_by=...
 // Dates follow Nigerian time. "All time" is added up month by month, because one huge request is unreliable.
 import { sendOk, sendErr, setCors } from "../_helpers/response.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
@@ -9,13 +9,14 @@ const ALL_FROM = "2025-01-01"; // before any traffic could have reached the acco
 const GROUPS = ["date", "country", "placement", "domain", "device_type"];
 // Adsterra is strict about group_by names (a wrong one answers 422), so the Device pill tries the likely names in turn.
 const ALIASES = { device_type: ["device", "device_format", "device_type"] };
-const RANGES = ["today", "week", "month", "lastmonth", "year", "all"];
+const RANGES = ["today", "yesterday", "week", "month", "lastmonth", "year", "all"];
 const lag = (ms) => new Date(ms + H).toISOString().slice(0, 10);
 const addDays = (s, n) => lag(Date.parse(`${s}T00:00:00Z`) + n * D - H);
 
 function resolve(range) {
   const today = lag(Date.now());
   if (range === "today") return { from: today, to: today, label: "Today" };
+  if (range === "yesterday") { const y = addDays(today, -1); return { from: y, to: y, label: "Yesterday" }; }
   if (range === "week") { const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; return { from: addDays(today, -dow), to: today, label: "This week (Mon to today)" }; }
   if (range === "lastmonth") { const first = `${today.slice(0, 7)}-01`; const to = addDays(first, -1); return { from: `${to.slice(0, 7)}-01`, to, label: "Last month" }; }
   if (range === "year") return { from: `${today.slice(0, 4)}-01-01`, to: today, label: "This year" };
