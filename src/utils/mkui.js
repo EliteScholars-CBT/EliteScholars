@@ -1,5 +1,6 @@
 // Small helpers shared by the merchant pages, the student marketplace and the admin screen.
 import React, { useState, useCallback, useRef } from 'react';
+import './balanceGrids';
 
 export const TOKEN_KEY = 'es_merchant_token';
 export const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString('en-NG')}`;
