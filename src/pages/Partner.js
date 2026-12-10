@@ -280,6 +280,7 @@ export default function Partner() {
   const mStart = -(DOM + lastDim);
   const WIN = {
     today: { w: [-1, undefined], p: [-2, -1] },
+    yesterday: { w: [-2, -1], p: [-3, -2] },
     week: { w: [-(dowMon + 1), undefined], p: [-(dowMon + 1) - 7, -7] },
     month: { w: [-DOM, undefined], p: [mStart, mStart + Math.min(DOM, lastDim)] }, // the same number of days of last month
     lastmonth: { w: [mStart, -DOM], p: [mStart - prevDim, mStart] },
@@ -293,8 +294,8 @@ export default function Partner() {
   const per = (key) => ({ v: sum(cur(key)), prev: NOPREV ? 0 : sum(prv(key)) });
   const P = { clicks: per('clicks'), signups: per('signups'), paying: per('paying'), earnings: per('earnings') };
   const delta = (o) => (o.prev > 0 ? Math.round(((o.v - o.prev) / o.prev) * 100) : o.v > 0 ? null : 0);
-  const rangeLabel = { today: 'today', week: 'this week', month: 'this month', lastmonth: 'last month', year: 'this year', all: 'the whole time you have been a partner' }[range];
-  const prevWord = { today: 'yesterday', week: 'the same days last week', month: 'the same days last month', lastmonth: 'the month before' }[range];
+  const rangeLabel = { today: 'today', yesterday: 'yesterday', week: 'this week', month: 'this month', lastmonth: 'last month', year: 'this year', all: 'the whole time you have been a partner' }[range];
+  const prevWord = { today: 'yesterday', yesterday: 'the day before', week: 'the same days last week', month: 'the same days last month', lastmonth: 'the month before' }[range];
   const srcNow = (data.sourcesBy && data.sourcesBy[range]) || { sources: data.sources || [], tags: [] };
   const pctOf = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
   const waiting = Math.max(0, k.signups - k.paying);
@@ -386,7 +387,7 @@ export default function Partner() {
         <>
           <div className="pd-bar">
             <h2>Performance</h2>
-            <Seg value={range} onChange={setRange} items={[['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['year', 'This year'], ['all', 'All time']]} />
+            <Seg value={range} onChange={setRange} items={[['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['year', 'This year'], ['all', 'All time']]} />
           </div>
           <section className="pd-tiles">
             <Tile id="clicks" label="Link clicks" icon="click" color="#8b5cf6" value={fmtN(P.clicks.v)} sub={ALL ? ' ' : `${fmtN(k.clicks)} all time`} />
@@ -433,7 +434,7 @@ export default function Partner() {
                 <div className="pd-tr head"><span>Source</span><span>Clicks</span><span>Signups</span><span>Convert</span></div>
                 {srcNow.sources.map((x) => <div className="pd-tr" key={x.name}><span><b>{SOURCE_LABELS[x.name] || x.name}</b></span><span>{fmtN(x.visits)}</span><span>{fmtN(x.signups)}</span><span>{x.visits ? `${Math.round((x.signups / x.visits) * 100)}%` : '—'}</span></div>)}
               </div>
-            ) : <p className="adm-empty">Nothing recorded {range === 'today' || range === 'week' ? '' : 'in '}{rangeLabel}.</p>}
+            ) : <p className="adm-empty">Nothing recorded {range === 'today' || range === 'yesterday' || range === 'week' ? '' : 'in '}{rangeLabel}.</p>}
             {srcNow.tags.length > 0 && (
               <>
                 <h3 className="pd-h3">Your tags</h3>
