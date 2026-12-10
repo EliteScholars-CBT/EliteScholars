@@ -88,6 +88,7 @@ function resolveRange(q, earliestMs) {
   const r = String(q.range || "30d");
   let from, to = now, label;
   if (r === "today") { from = today0; label = "Today"; }
+  else if (r === "yesterday") { from = today0 - D; to = today0 - 1; label = "Yesterday"; }
   else if (r === "7d") { from = today0 - 6 * D; label = "Last 7 days"; }
   else if (r === "30d") { from = today0 - 29 * D; label = "Last 30 days"; }
   else if (r === "90d") { from = today0 - 89 * D; label = "Last 90 days"; }
