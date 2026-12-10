@@ -31,7 +31,7 @@ const TOKEN_KEY = 'es_admin_token';
 // The month the database started recording (first events and students: October 2026). No month pills before it.
 const DATA_START = '2026-10';
 const RANGES = [
-  ['today', 'Today'], ['week', 'This week'], ['thismonth', 'This month'], ['lastmonth', 'Last month'],
+  ['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'This week'], ['thismonth', 'This month'], ['lastmonth', 'Last month'],
   ['thisyear', 'This year'], ['all', 'All time'],
 ];
 
