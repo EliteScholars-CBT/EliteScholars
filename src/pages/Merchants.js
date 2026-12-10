@@ -79,7 +79,6 @@ export default function Merchants() {
               <div key={g.id} style={{ '--a': g.from, '--b': g.to }}>
                 <div className="ic"><MkIcon n={g.id} size={24} /></div>
                 <h3>{g.label}</h3><p>{g.tag}</p>
-                <ul>{g.cats.map((c) => <li key={c}>{c}</li>)}</ul>
               </div>
             ))}
           </div>

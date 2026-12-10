@@ -6,6 +6,8 @@ const GRIDS = {
   '.mk-grid': 230, '.mk-kpis': 190, '.mk-listings': 260, '.mkm-grid': 240,
 };
 const SEL = Object.keys(GRIDS).join(',');
+// grids whose short last row is centred instead of left-aligned
+const CENTER = ['.mkx-tiles', '.mkx-cover', '.mkx-trust', '.mkx-flow', '.mkx-perks'];
 
 function pickCols(n, width, gap, minW) {
   const fit = Math.max(1, Math.floor((width + gap) / (minW + gap)));
@@ -27,8 +29,17 @@ function fix(g) {
   if (!key || !n || !w) return;
   const gap = parseFloat(cs.columnGap) || 14;
   const cols = pickCols(n, w, gap, GRIDS[key]);
-  const val = `repeat(${cols}, minmax(0, 1fr))`;
+  const kids = Array.from(g.children);
+  const rem = n % cols;
+  const centre = rem > 0 && cols > 1 && CENTER.some((s) => g.matches(s));
+  const val = centre ? `repeat(${cols * 2}, minmax(0, 1fr))` : `repeat(${cols}, minmax(0, 1fr))`;
   if (g.style.gridTemplateColumns !== val) g.style.gridTemplateColumns = val;
+  // centred short last row: every card spans two half-columns, the last row starts half a card in
+  kids.forEach((k, i) => {
+    let col = '';
+    if (centre) col = i >= n - rem && i === n - rem ? `${cols - rem + 1} / span 2` : 'span 2';
+    if (k.style.gridColumn !== col) k.style.gridColumn = col;
+  });
 }
 
 function run() { try { document.querySelectorAll(SEL).forEach(fix); } catch { /* ignore */ } }

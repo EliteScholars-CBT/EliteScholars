@@ -4,10 +4,12 @@ import React from 'react';
 export const GROUPS = [
   { id: 'study', label: 'Study materials', tag: 'Notes, past questions and courses', from: '#8B5CF6', to: '#4C1D95', cats: ['Books & notes', 'Past questions', 'Courses & lessons', 'Exam registration help'] },
   { id: 'career', label: 'CV & career', tag: 'CVs, cover letters and applications', from: '#38BDF8', to: '#1D4ED8', cats: ['CV & resume writing', 'Cover letters & LinkedIn', 'Scholarship & admission essays', 'Document typing & editing'] },
-  { id: 'creative', label: 'Design & creative', tag: 'Logos, slides, photos and print', from: '#F472B6', to: '#9D174D', cats: ['Graphic design & logos', 'Slides & presentations', 'Photography & video', 'Printing & branding'] },
+  { id: 'creative', label: 'Design', tag: 'Logos and slides', from: '#F472B6', to: '#9D174D', cats: ['Graphic design & logos', 'Slides & presentations'] },
+  { id: 'media', label: 'Photo, video & print', tag: 'Shoots, edits and printing', from: '#A78BFA', to: '#5B21B6', cats: ['Photography & video', 'Printing & branding'] },
   { id: 'tech', label: 'Phones & tech', tag: 'Gadgets, accessories and websites', from: '#34D399', to: '#047857', cats: ['Phones & gadgets', 'Computer accessories', 'Websites & apps'] },
   { id: 'fashion', label: 'Fashion & style', tag: 'Clothes, shoes, bags and more', from: '#FBBF24', to: '#B45309', cats: ['Clothing & fashion', 'Shoes & bags', 'Uniforms', 'Jewellery & accessories'] },
-  { id: 'campus', label: 'Campus life', tag: 'Everyday essentials', from: '#FB7185', to: '#9F1239', cats: ['Stationery & school supplies', 'Hostel & room essentials', 'Beauty & skincare', 'Other'] },
+  { id: 'beauty', label: 'Beauty & care', tag: 'Skincare and beauty', from: '#F9A8D4', to: '#BE185D', cats: ['Beauty & skincare'] },
+  { id: 'campus', label: 'Campus life', tag: 'Everyday essentials', from: '#FB7185', to: '#9F1239', cats: ['Stationery & school supplies', 'Hostel & room essentials', 'Other'] },
 ];
 export const ALL_CATEGORIES = GROUPS.flatMap((g) => g.cats);
 export const groupOf = (cat) => GROUPS.find((g) => g.cats.includes(cat)) || GROUPS[GROUPS.length - 1];
@@ -16,6 +18,8 @@ const PATHS = {
   study: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/>',
   career: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   creative: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.2-1.6-.4-1 .2-2.4 1.5-2.4H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  media: '<path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/>',
+  beauty: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
   tech: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
   fashion: '<path d="M8 3 3 6l2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/>',
   campus: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
