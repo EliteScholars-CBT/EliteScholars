@@ -1,7 +1,8 @@
-// /merchants/dashboard — the merchant's workspace: overview, analytics, listings, orders, reviews, payouts, settings.
+// /merchants/dashboard — the merchant's workspace: overview, analytics, listings, inventory, orders, reviews, payouts, settings.
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Analytics, Chart, Bell, ThemeSwitch, buildNotifs } from '../components/MerchantExtras';
+import { Analytics, Inventory, Chart, Bell, ThemeSwitch, buildNotifs, LOW_STOCK } from '../components/MerchantExtras';
+import { Steps, LABEL, STAGES } from '../components/OrderTrack';
 import { Ic, naira, dt, dtt, Stars, getToken, setToken, mcall, putFile, useToast } from '../utils/mkui';
 import '../styles/merchant.css';
 
@@ -102,7 +103,7 @@ export default function MerchantDash() {
   if (err) return <div className="mk" data-theme={theme}><div className="mk-wrap"><div className="mk-empty">{err} <button className="mk-btn sm" onClick={load}>Try again</button></div></div></div>;
   if (!d) return <div className="mk" data-theme={theme}><div className="mk-wrap"><div className="mk-empty">Loading your dashboard…</div></div></div>;
   const { merchant: m, wallet: w, stats: s } = d;
-  const tabs = [['overview', 'Overview', 'home'], ['analytics', 'Analytics', 'chart'], ['listings', 'Listings', 'box', s.pending || ''], ['orders', 'Orders', 'cart', s.toFulfil || ''], ['reviews', 'Reviews', 'star'], ['payouts', 'Payouts', 'wallet'], ['settings', 'Settings', 'gear']];
+  const tabs = [['overview', 'Overview', 'home'], ['analytics', 'Analytics', 'chart'], ['listings', 'Listings', 'box', s.pending || ''], ['inventory', 'Inventory', 'box', d.listings.filter((l) => l.type === 'physical' && l.stock <= LOW_STOCK).length || ''], ['orders', 'Orders', 'cart', s.toFulfil || ''], ['reviews', 'Reviews', 'star'], ['payouts', 'Payouts', 'wallet'], ['settings', 'Settings', 'gear']];
 
   return (
     <div className="mk" data-theme={theme}>
@@ -119,6 +120,7 @@ export default function MerchantDash() {
           {tab === 'overview' && <Overview d={d} go={setTab} newListing={() => setForm({ ...EMPTY })} />}
           {tab === 'analytics' && <Analytics d={d} newListing={() => setForm({ ...EMPTY })} />}
           {tab === 'listings' && <Listings d={d} onNew={() => setForm({ ...EMPTY })} onEdit={(l) => setForm({ ...EMPTY, ...l, price: l.price, stock: l.stock ?? '' })} act={act} />}
+          {tab === 'inventory' && <Inventory d={d} act={act} newListing={() => setForm({ ...EMPTY, type: 'physical' })} />}
           {tab === 'orders' && <Orders d={d} act={act} />}
           {tab === 'reviews' && <Reviews d={d} act={act} />}
           {tab === 'payouts' && <Payouts d={d} act={act} go={setTab} />}
@@ -186,16 +188,28 @@ function Orders({ d, act }) {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(null);
   const [note, setNote] = useState('');
+  const [code, setCode] = useState('');
   const rows = useMemo(() => d.orders.filter((o) => (f === 'all' || (f === 'todo' && o.status === 'paid' && o.fulfillment === 'pending') || (f === 'done' && o.status === 'paid' && o.fulfillment !== 'pending') || (f === 'refunded' && o.status === 'refunded')) && (!q || `${o.title} ${o.student} ${o.email}`.toLowerCase().includes(q.toLowerCase()))), [d.orders, f, q]);
   return (<>
-    <div className="mkd-h"><div><h1>Orders</h1><p>Digital items are delivered automatically. For services and physical items, deliver then mark the order delivered so your money is released.</p></div></div>
+    <div className="mkd-h"><div><h1>Orders</h1><p>Digital items are delivered automatically. For services and physical items, update the progress as you go, then mark the order delivered so your money is released.</p></div></div>
     <div className="mk-filter">{[['todo', 'To deliver'], ['done', 'Delivered'], ['refunded', 'Refunded'], ['all', 'All']].map(([k, v]) => <button key={k} type="button" className={f === k ? 'on' : ''} onClick={() => setF(k)}>{v}</button>)}<input style={{ maxWidth: 240, padding: '7px 12px' }} placeholder="Search orders" value={q} onChange={(e) => setQ(e.target.value)} /></div>
     <div className="mk-panel mk-scroll">{rows.length ? <table className="mk-tbl"><thead><tr><th>Order</th><th>Student</th><th>Paid</th><th>You earn</th><th>Status</th><th /></tr></thead><tbody>{rows.map((o) => (
-      <tr key={o.id}><td><b>{o.title}</b><br /><small style={{ color: 'var(--mute)' }}>{dtt(o.createdAt)} · {o.txRef.slice(-8)}</small></td>
+      <tr key={o.id}><td><b>{o.title}</b><br /><small style={{ color: 'var(--mute)' }}>{dtt(o.createdAt)} · {o.txRef.slice(-8)}</small>{o.type !== 'digital' && o.status === 'paid' && <div style={{ marginTop: 10, minWidth: 260 }}><Steps type={o.type} stage={o.stage} events={o.tracking} createdAt={o.createdAt} code={o.trackingCode} notes={false} /></div>}</td>
         <td>{o.student}<br /><small style={{ color: 'var(--mute)' }}>{o.email}{o.phone ? ` · ${o.phone}` : ''}</small>{o.address && <><br /><small>{o.address}</small></>}{o.note && <><br /><small style={{ color: 'var(--gold)' }}>“{o.note}”</small></>}</td>
         <td>{naira(o.amount)}<br /><small style={{ color: 'var(--mute)' }}>fee {naira(o.fee)}</small></td><td><b>{naira(o.net)}</b></td>
         <td><span className={`mk-chip ${o.status === 'refunded' ? 'bad' : o.fulfillment === 'pending' ? 'warn' : 'ok'}`}>{o.status === 'refunded' ? 'Refunded' : o.fulfillment === 'pending' ? 'To deliver' : 'Delivered'}</span></td>
-        <td>{o.status === 'paid' && o.fulfillment === 'pending' && (sel === o.id ? <div style={{ minWidth: 220 }}><input placeholder="Optional message to the student" value={note} onChange={(e) => setNote(e.target.value)} /><div className="mk-acts" style={{ marginTop: 6 }}><button type="button" className="mk-btn sm" onClick={async () => { await act('order-fulfil', { id: o.id, note }); setSel(null); setNote(''); }}>Confirm delivered</button><button type="button" className="mk-btn ghost sm" onClick={() => setSel(null)}>Cancel</button></div></div> : <button type="button" className="mk-btn sm" onClick={() => { setSel(o.id); setNote(''); }}>Mark delivered</button>)}</td></tr>))}</tbody></table> : <div className="mk-empty">No orders here.</div>}</div>
+        <td>{o.status === 'paid' && o.fulfillment === 'pending' && (sel === o.id ? (() => {
+          const list = STAGES[o.type] || STAGES.digital;
+          const next = list.slice(list.indexOf(o.stage || 'paid') + 1).filter((x) => x !== 'delivered');
+          const reset = () => { setSel(null); setNote(''); setCode(''); };
+          return <div className="mkt-act">
+            {o.type === 'physical' && <input placeholder="Tracking number or rider phone (optional)" value={code} onChange={(e) => setCode(e.target.value)} />}
+            <input placeholder="Message to the student (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            <div className="mk-acts">{next.map((x) => <button key={x} type="button" className="mk-btn ghost sm" onClick={async () => { await act('order-track', { id: o.id, stage: x, note, code }); reset(); }}>Mark {LABEL[x].toLowerCase()}</button>)}
+              <button type="button" className="mk-btn sm" onClick={async () => { await act('order-fulfil', { id: o.id, note }); reset(); }}>Mark delivered</button>
+              <button type="button" className="mk-btn ghost sm" onClick={reset}>Cancel</button></div>
+          </div>;
+        })() : <button type="button" className="mk-btn sm" onClick={() => { setSel(o.id); setNote(''); setCode(''); }}>Update progress</button>)}</td></tr>))}</tbody></table> : <div className="mk-empty">No orders here.</div>}</div>
   </>);
 }
 
