@@ -14,6 +14,7 @@ import { LGRAY, GRAY } from '../utils/colors';
 import { SFX } from '../utils/sounds';
 import { useTheme } from '../context/ThemeContext';
 import Icon, { EmojiIcon } from './Icon';
+import novelCover from '../assets/novelCover';
 
 const MODES = [
   { id: 'learn',     label: 'Learn', icon: 'bookOpen' },
@@ -159,7 +160,7 @@ export default function Subjects({
       className="lekki-card"
       style={{ margin: '12px 0 0' }}
     >
-      <div className="lekki-icon" style={{ background: '#FCE7F3', color: '#831843' }}><Icon name="book" size={24} /></div>
+      <img src={novelCover} alt="Wounds to Wings book cover" width="46" height="69" style={{ width: 46, height: 69, borderRadius: 6, objectFit: 'cover', flex: 'none', boxShadow: '0 4px 12px rgba(0,0,0,.25)' }} />
       <div style={{ flex: 1 }}>
         <div className="lekki-title">Wounds to Wings</div>
         <div className="lekki-author">New JAMB novel · Literature</div>
