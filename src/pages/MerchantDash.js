@@ -1,7 +1,7 @@
-// /merchants/dashboard — the merchant's workspace: overview, listings, orders, reviews, payouts, settings.
+// /merchants/dashboard — the merchant's workspace: overview, analytics, listings, orders, reviews, payouts, settings.
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TrendChart } from '../components/AdminCharts';
+import { Analytics, Chart, Bell, ThemeSwitch, buildNotifs } from '../components/MerchantExtras';
 import { Ic, naira, dt, dtt, Stars, getToken, setToken, mcall, putFile, useToast } from '../utils/mkui';
 import '../styles/merchant.css';
 
@@ -82,6 +82,8 @@ export default function MerchantDash() {
   const [err, setErr] = useState('');
   const [form, setForm] = useState(null);
   const [toast, toastNode] = useToast();
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('es_merchant_theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } });
+  const flip = () => setTheme((t) => { const n = t === 'light' ? 'dark' : 'light'; try { localStorage.setItem('es_merchant_theme', n); } catch { /* ignore */ } return n; });
 
   const load = useCallback(async () => {
     const r = await mcall('me', { token });
@@ -97,13 +99,13 @@ export default function MerchantDash() {
     return r;
   }, [token, load, toast]);
 
-  if (err) return <div className="mk"><div className="mk-wrap"><div className="mk-empty">{err} <button className="mk-btn sm" onClick={load}>Try again</button></div></div></div>;
-  if (!d) return <div className="mk"><div className="mk-wrap"><div className="mk-empty">Loading your dashboard…</div></div></div>;
+  if (err) return <div className="mk" data-theme={theme}><div className="mk-wrap"><div className="mk-empty">{err} <button className="mk-btn sm" onClick={load}>Try again</button></div></div></div>;
+  if (!d) return <div className="mk" data-theme={theme}><div className="mk-wrap"><div className="mk-empty">Loading your dashboard…</div></div></div>;
   const { merchant: m, wallet: w, stats: s } = d;
-  const tabs = [['overview', 'Overview', 'home'], ['listings', 'Listings', 'box', s.pending || ''], ['orders', 'Orders', 'cart', s.toFulfil || ''], ['reviews', 'Reviews', 'star'], ['payouts', 'Payouts', 'wallet'], ['settings', 'Settings', 'gear']];
+  const tabs = [['overview', 'Overview', 'home'], ['analytics', 'Analytics', 'chart'], ['listings', 'Listings', 'box', s.pending || ''], ['orders', 'Orders', 'cart', s.toFulfil || ''], ['reviews', 'Reviews', 'star'], ['payouts', 'Payouts', 'wallet'], ['settings', 'Settings', 'gear']];
 
   return (
-    <div className="mk">
+    <div className="mk" data-theme={theme}>
       <div className="mkd">
         <aside className="mkd-side">
           <a href="/merchants" className="mk-brand"><img src="/android-chrome-192x192.png" alt="" width="30" height="30" />Elite<b>Scholars</b></a>
@@ -112,8 +114,10 @@ export default function MerchantDash() {
           <div className="mkd-me"><b>{m.businessName}</b><span>{m.email}</span><div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center' }}><span className={`mk-chip ${m.status === 'active' ? 'ok' : 'bad'}`}>{m.status}</span><button type="button" className="mk-btn ghost sm" onClick={() => { setToken(''); nav('/merchants'); }}>Sign out</button></div></div>
         </aside>
         <main className="mkd-main">
+          <div className="mka-top"><Bell items={buildNotifs(d)} merchantId={m.id} go={setTab} /><ThemeSwitch theme={theme} onToggle={flip} /></div>
           {m.status === 'suspended' && <div className="mk-err">Your account is suspended and your listings are paused. Contact Elite Scholars to resolve this.</div>}
           {tab === 'overview' && <Overview d={d} go={setTab} newListing={() => setForm({ ...EMPTY })} />}
+          {tab === 'analytics' && <Analytics d={d} newListing={() => setForm({ ...EMPTY })} />}
           {tab === 'listings' && <Listings d={d} onNew={() => setForm({ ...EMPTY })} onEdit={(l) => setForm({ ...EMPTY, ...l, price: l.price, stock: l.stock ?? '' })} act={act} />}
           {tab === 'orders' && <Orders d={d} act={act} />}
           {tab === 'reviews' && <Reviews d={d} act={act} />}
@@ -136,7 +140,7 @@ function Overview({ d, go, newListing }) {
     <div className="mkd-h"><div><h1>Hello, {m.businessName}</h1><p>Here is how your shop is doing. Elite Scholars keeps {m.rate}% of each sale.</p></div><button type="button" className="mk-btn" onClick={newListing}><Ic n="plus" />New listing</button></div>
     {s.listings === 0 && <div className="mk-panel"><h3>Get started</h3><div className="mk-grid">{[['1', 'Add your first listing', 'Photo, price and a clear description.'], ['2', 'Submit it for review', 'We usually respond within a day.'], ['3', 'Add your bank details', 'So you can withdraw your earnings.']].map(([n, t, x]) => <div key={n} className="mk-card"><div className="mk-step">{n}</div><h3>{t}</h3><p>{x}</p></div>)}</div></div>}
     {s.toFulfil > 0 && <div className="mk-note" style={{ marginBottom: 14 }}><b>{s.toFulfil} order{s.toFulfil > 1 ? 's' : ''} waiting for delivery.</b> Mark them delivered to move the money to your available balance. <button type="button" className="mk-btn sm" onClick={() => go('orders')}>Open orders</button></div>}
-    {rejected.map((l) => <div key={l.id} className="mk-note" style={{ marginBottom: 10, borderColor: 'rgba(248,113,113,.4)', background: 'rgba(248,113,113,.1)', color: '#FCA5A5' }}><b>“{l.title}” needs changes:</b> {l.reviewNote || 'See the listing for details.'}</div>)}
+    {rejected.map((l) => <div key={l.id} className="mk-note bad" style={{ marginBottom: 10 }}><b>“{l.title}” needs changes:</b> {l.reviewNote || 'See the listing for details.'}</div>)}
     <div className="mk-kpis">
       <div className="mk-kpi hl"><small>Available to withdraw</small><strong>{naira(Math.max(0, w.available))}</strong><span>{w.requested ? `${naira(w.requested)} requested` : `Minimum payout ${naira(w.minPayout)}`}</span></div>
       <div className="mk-kpi"><small>Pending delivery</small><strong>{naira(w.pending)}</strong><span>Released when delivered</span></div>
@@ -146,7 +150,7 @@ function Overview({ d, go, newListing }) {
       <div className="mk-kpi"><small>Rating</small><strong>{s.rating ? s.rating.toFixed(1) : '—'}</strong><span>{s.ratingCount} review{s.ratingCount === 1 ? '' : 's'}</span></div>
     </div>
     <div className="mk-two">
-      <div className="mk-panel"><h3>Earnings, last 30 days <span className="mk-chip ok">{naira(total)}</span></h3><TrendChart labels={series.labels.map((x) => x.slice(5))} values={series.revenue} fmt={naira} color="#FBBF24" /></div>
+      <div className="mk-panel"><h3>Earnings, last 30 days <span className="mk-chip ok">{naira(total)}</span></h3><Chart labels={series.labels.map((x) => x.slice(5))} values={series.revenue} fmt={naira} kind="area" /></div>
       <div className="mk-panel"><h3>Recent activity</h3>{d.activity.length ? <div className="mk-log">{d.activity.slice(0, 9).map((a, i) => <div key={i}><time>{dtt(a.created_at).split(',')[0]}</time><span>{a.action.replace(/_/g, ' ')}{a.detail ? ` · ${String(a.detail).slice(0, 48)}` : ''}</span></div>)}</div> : <div className="mk-empty">Nothing yet.</div>}</div>
     </div>
     <div className="mk-panel"><h3>Latest orders <button type="button" className="mk-btn ghost sm" onClick={() => go('orders')}>See all</button></h3>
