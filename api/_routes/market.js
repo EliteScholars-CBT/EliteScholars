@@ -9,6 +9,7 @@ import { requireUser } from "../_helpers/session.js";
 import { rateLimitOk } from "../_helpers/guard.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 import { getFirstName } from "../_helpers/premium.js";
+import { stageOf } from "../_helpers/tracking.js";
 import { CATEGORIES, TYPES, clean, publicListing, refreshRating, logMarket, imageUrl } from "../_helpers/market.js";
 
 const FLW_SECRET_KEY = process.env.FLW_SECRET_KEY;
@@ -82,7 +83,7 @@ export default async function handler(req, res) {
         orders: (orders || []).map((o) => {
           const L = o.market_listings || {};
           return { id: o.id, listingId: o.listing_id, title: o.title, type: L.type, image: imageUrl(sb, L.image_path), seller: o.merchants?.business_name || "Seller", sellerPhone: o.status === "paid" && L.type !== "digital" ? o.merchants?.phone || "" : "",
-            amount: o.amount, status: o.status, fulfillment: o.fulfillment, createdAt: o.created_at, merchantNote: o.merchant_note || "",
+            amount: o.amount, status: o.status, fulfillment: o.fulfillment, stage: stageOf(o), tracking: Array.isArray(o.tracking) ? o.tracking : [], trackingCode: o.tracking_code || "", createdAt: o.created_at, merchantNote: o.merchant_note || "",
             deliveryUrl: o.status === "paid" && L.type === "digital" ? L.delivery_url || "" : "", deliveryNote: o.status === "paid" ? L.delivery_note || "" : "", review: rv[o.id] || null };
         }),
       });

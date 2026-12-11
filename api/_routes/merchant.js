@@ -3,13 +3,14 @@
 //   me                       dashboard payload (profile, wallet, listings, orders, reviews, payouts, charts)
 //   profile, bank, password  account settings
 //   listing-save, listing-submit, listing-status, image-url
-//   order-fulfil, review-reply, payout
+//   order-track, order-fulfil, stock-set, review-reply, payout
 import crypto from "crypto";
 import { sendOk, sendErr, sendMethodNotAllowed, setCors, readBody } from "../_helpers/response.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 import { checkRateLimit, clearRateLimit } from "../_helpers/rateLimit.js";
 import { hashPartnerPassword, verifyPartnerPassword, encryptText, decryptText, encryptionReady, maskAccount } from "../_helpers/partners.js";
 import { notifyAdmin, sendMail } from "../_helpers/mail.js";
+import { STAGES, STAGE_LABEL, stageOf } from "../_helpers/tracking.js";
 import {
   BUCKET, DEFAULT_RATE, MIN_PAYOUT, TYPES, CATEGORIES, FIELDS_NEEDING_REVIEW, TYPE_LABEL,
   clean, httpsUrl, naira, makeMerchantToken, merchantIdFromToken, logMarket, imageUrl, walletOf, refreshRating, salesSeries,
@@ -67,7 +68,7 @@ async function dashboard(sb, m) {
     },
     series: salesSeries(O, 30),
     listings: L.map((l) => listingOut(sb, l)),
-    orders: O.map((o) => ({ id: o.id, listingId: o.listing_id, title: o.title, type: L.find((l) => l.id === o.listing_id)?.type || "digital", student: o.student_name || "Student", email: o.student_email, phone: o.phone, address: o.address, note: o.student_note, merchantNote: o.merchant_note, amount: o.amount, fee: o.fee, net: o.net, status: o.status, fulfillment: o.fulfillment, createdAt: o.created_at, fulfilledAt: o.fulfilled_at, txRef: o.tx_ref })),
+    orders: O.map((o) => ({ id: o.id, listingId: o.listing_id, title: o.title, type: L.find((l) => l.id === o.listing_id)?.type || "digital", student: o.student_name || "Student", email: o.student_email, phone: o.phone, address: o.address, note: o.student_note, merchantNote: o.merchant_note, amount: o.amount, fee: o.fee, net: o.net, status: o.status, fulfillment: o.fulfillment, stage: stageOf(o), tracking: Array.isArray(o.tracking) ? o.tracking : [], trackingCode: o.tracking_code || "", createdAt: o.created_at, fulfilledAt: o.fulfilled_at, txRef: o.tx_ref })),
     reviews: R.map((r) => ({ id: r.id, listingId: r.listing_id, listing: title[r.listing_id] || "Listing", student: r.student_name || "Student", rating: r.rating, comment: r.comment || "", reply: r.merchant_reply || "", repliedAt: r.replied_at, status: r.status, createdAt: r.created_at })),
     payouts: (payouts || []).map((p) => ({ id: p.id, amount: p.amount, status: p.status, reference: p.reference || "", note: p.note || "", requestedAt: p.requested_at, processedAt: p.processed_at })),
     activity: log || [],
@@ -231,12 +232,43 @@ export default async function handler(req, res) {
       return sendOk(res, {});
     }
 
+    if (op === "order-track") {
+      const { data: o } = await sb.from("market_orders").select("*").eq("id", String(b.id || "")).eq("merchant_id", m.id).maybeSingle();
+      if (!o || o.status !== "paid") return sendErr(res, "Order not found.", 404);
+      if (o.fulfillment !== "pending") return sendErr(res, "This order is already delivered.");
+      const { data: l } = await sb.from("market_listings").select("type").eq("id", o.listing_id).maybeSingle();
+      const list = STAGES[l?.type] || STAGES.digital;
+      const stage = String(b.stage || "");
+      const to = list.indexOf(stage), cur = Math.max(0, list.indexOf(stageOf(o)));
+      if (to < 1 || stage === "delivered") return sendErr(res, "Pick a valid step.");
+      if (to <= cur) return sendErr(res, "This order is already past that step.");
+      const note = clean(b.note, 300) || null, code = clean(b.code, 60) || null;
+      const events = [...(Array.isArray(o.tracking) ? o.tracking : []), { s: stage, at: new Date().toISOString(), note }];
+      await sb.from("market_orders").update({ stage, tracking: events, ...(code ? { tracking_code: code } : {}) }).eq("id", o.id);
+      await logMarket(sb, { merchantId: m.id, actor: m.email, action: "order_" + stage, detail: `${o.title} · ${o.tx_ref}` });
+      if (stage === "shipped") await sendMail(o.student_email, `Your order is on its way: ${o.title}`, `${m.business_name} has shipped your order "${o.title}".${code ? `\n\nTracking or reference: ${code}` : ""}${note ? `\n\nMessage from the seller: ${note}` : ""}\n\nYou can follow it any time under My orders.`, { emoji: "🚚", heading: "Your order is on its way", cta: { label: "Track my order", url: "https://elitescholars.site/market/orders" } });
+      return sendOk(res, { message: `Marked as ${STAGE_LABEL[stage].toLowerCase()}.` });
+    }
+
+    if (op === "stock-set") {
+      const stock = Math.floor(Number(b.stock));
+      if (!Number.isFinite(stock) || stock < 0 || stock > 100000) return sendErr(res, "Enter a stock number from 0 to 100,000.");
+      const { data: l } = await sb.from("market_listings").select("id,title,type").eq("id", String(b.id || "")).eq("merchant_id", m.id).maybeSingle();
+      if (!l) return sendErr(res, "Listing not found.", 404);
+      if (l.type !== "physical") return sendErr(res, "Only physical items have stock.");
+      await sb.from("market_listings").update({ stock }).eq("id", l.id);
+      await logMarket(sb, { merchantId: m.id, listingId: l.id, actor: m.email, action: "stock", detail: `${l.title} · ${stock} in stock` });
+      return sendOk(res, { message: stock ? "Stock updated." : "Marked out of stock." });
+    }
+
     if (op === "order-fulfil") {
       const { data: o } = await sb.from("market_orders").select("*").eq("id", String(b.id || "")).eq("merchant_id", m.id).maybeSingle();
       if (!o || o.status !== "paid") return sendErr(res, "Order not found.", 404);
       if (o.fulfillment !== "pending") return sendOk(res, {});
       const note = clean(b.note, 400) || null;
-      await sb.from("market_orders").update({ fulfillment: "delivered", merchant_note: note, fulfilled_at: new Date().toISOString() }).eq("id", o.id);
+      const nowIso = new Date().toISOString();
+      const events = [...(Array.isArray(o.tracking) ? o.tracking : []), { s: "delivered", at: nowIso, note }];
+      await sb.from("market_orders").update({ fulfillment: "delivered", stage: "delivered", tracking: events, merchant_note: note, fulfilled_at: nowIso }).eq("id", o.id);
       await logMarket(sb, { merchantId: m.id, actor: m.email, action: "order_delivered", detail: `${o.title} · ${o.tx_ref}` });
       await sendMail(o.student_email, `Update on your order: ${o.title}`, `Good news: ${m.business_name} has marked your order "${o.title}" as delivered.${note ? `\n\nMessage from the seller: ${note}` : ""}\n\nHow did it go? Open Elite Scholars to leave a rating — it helps other students.`, { emoji: "📦", heading: "Your order was delivered", cta: { label: "Rate your purchase", url: "https://elitescholars.site/market/orders" } });
       return sendOk(res, { message: "Marked as delivered. The money moves to your available balance." });
