@@ -45,7 +45,7 @@ export function buildNotifs(d) {
   const rec = (t) => t && new Date(t).getTime() > cut;
   const s = d.stats;
   if (s.toFulfil > 0) out.push({ id: 'todo-orders', todo: true, icon: 'cart', tone: 'warn', title: `${s.toFulfil} order${s.toFulfil > 1 ? 's' : ''} to deliver`, text: 'Mark them delivered to release your money.', tab: 'orders' });
-  d.listings.filter((l) => l.type === 'physical' && l.status === 'approved' && l.stock <= 3).forEach((l) => out.push({ id: `todo-stock-${l.id}`, todo: true, icon: 'box', tone: 'warn', title: l.stock ? `Low stock: ${l.stock} left` : 'Out of stock', text: l.title, tab: 'listings' }));
+  d.listings.filter((l) => l.type === 'physical' && l.status === 'approved' && l.stock <= LOW_STOCK).forEach((l) => out.push({ id: `todo-stock-${l.id}`, todo: true, icon: 'box', tone: 'warn', title: l.stock ? `Low stock: ${l.stock} left` : 'Out of stock', text: l.title, tab: 'inventory' }));
   if (!d.merchant.bank.saved) out.push({ id: 'todo-bank', todo: true, icon: 'cash', tone: 'warn', title: 'Add your bank details', text: 'You need them before you can withdraw.', tab: 'settings' });
   d.orders.filter((o) => rec(o.createdAt)).slice(0, 20).forEach((o) => out.push(o.status === 'refunded'
     ? { id: `o-${o.id}`, icon: 'alert', tone: 'bad', title: 'Order refunded', text: `${o.student}: ${o.title}`, at: o.createdAt, tab: 'orders' }
@@ -271,5 +271,65 @@ export function Analytics({ d, newListing }) {
       {health.length ? <table className="mk-tbl"><thead><tr><th>Listing</th><th>Views</th><th>Sold</th><th>Bought</th><th>Rating</th></tr></thead><tbody>{health.map((l) => <tr key={l.id}><td><b>{l.title}</b></td><td>{l.views.toLocaleString('en-NG')}</td><td>{l.sold}</td><td>{l.views ? `${Math.round((l.sold / l.views) * 1000) / 10}%` : '—'}</td><td>{l.ratingCount ? <Stars v={l.rating} count={l.ratingCount} /> : '—'}</td></tr>)}</tbody></table> : <div className="mk-empty">Live listings and their views appear here.</div>}
       {noSales.length > 0 && <p className="mka-note"><b>{noSales.length} listing{noSales.length > 1 ? 's have' : ' has'} views but no sales:</b> {noSales.slice(0, 3).map((l) => l.title).join(', ')}. Try a clearer cover image, a better description or a lower price.</p>}
     </div>
+  </>);
+}
+
+/* ---------- inventory tab ---------- */
+export const LOW_STOCK = 3;
+
+export function Inventory({ d, act, newListing }) {
+  const [val, setVal] = useState({});
+  const items = d.listings.filter((l) => l.type === 'physical');
+  const other = d.listings.length - items.length;
+  const cut = Date.now() - 14 * DAY;
+  const rate = {};
+  d.orders.forEach((o) => { if (o.status === 'paid' && new Date(o.createdAt).getTime() > cut) rate[o.listingId] = (rate[o.listingId] || 0) + 1; });
+  const rows = [...items].sort((a, b) => (a.stock <= LOW_STOCK ? 0 : 1) - (b.stock <= LOW_STOCK ? 0 : 1) || a.stock - b.stock);
+  const units = items.reduce((a, l) => a + (l.stock || 0), 0);
+  const worth = items.reduce((a, l) => a + (l.stock || 0) * l.price, 0);
+  const out = items.filter((l) => !l.stock).length;
+  const low = items.filter((l) => l.stock > 0 && l.stock <= LOW_STOCK).length;
+  const sold = items.reduce((a, l) => a + (l.sold || 0), 0);
+  const save = (l, n) => act('stock-set', { id: l.id, stock: n }, n ? 'Stock updated.' : 'Marked out of stock.');
+  return (<>
+    <div className="mkd-h"><div><h1>Inventory</h1><p>Keep your stock right so students never pay for something you no longer have. Stock goes down by one with every sale, and an item shows as sold out at zero.</p></div><button type="button" className="mk-btn" onClick={newListing}>New listing</button></div>
+    {items.length === 0 ? (
+      <div className="mk-panel"><div className="mk-empty">You have no physical items yet. Digital products and services do not need stock. Add a physical item to track it here.{other > 0 ? ` (${other} digital or service listing${other > 1 ? 's' : ''} not shown.)` : ''}</div></div>
+    ) : (<>
+      <div className="mk-kpis">
+        <div className="mk-kpi hl"><small>Units in stock</small><strong>{units.toLocaleString('en-NG')}</strong><span>{items.length} physical item{items.length > 1 ? 's' : ''}</span></div>
+        <div className="mk-kpi"><small>Stock value</small><strong>{naira(worth)}</strong><span>At your selling prices</span></div>
+        <div className="mk-kpi"><small>Running low</small><strong>{low}</strong><span>{LOW_STOCK} or fewer left</span></div>
+        <div className="mk-kpi"><small>Sold out</small><strong>{out}</strong><span>Hidden from buying</span></div>
+        <div className="mk-kpi"><small>Units sold</small><strong>{sold}</strong><span>All time</span></div>
+      </div>
+      <div className="mk-panel"><h3>Stock by item</h3>
+        <div style={{ display: 'grid', gap: 18 }}>
+          {rows.map((l) => {
+            const st = l.stock || 0;
+            const tone = st === 0 ? 'out' : st <= LOW_STOCK ? 'low' : '';
+            const pct = st + (l.sold || 0) ? Math.round((st / (st + (l.sold || 0))) * 100) : 0;
+            const per = (rate[l.id] || 0) / 14;
+            const days = per > 0 && st > 0 ? Math.round(st / per) : null;
+            const cur = val[l.id];
+            return (
+              <div key={l.id} className="mki-row">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><b>{l.title}</b><span className={`mk-chip ${st === 0 ? 'bad' : st <= LOW_STOCK ? 'warn' : 'ok'}`}>{st === 0 ? 'Sold out' : st <= LOW_STOCK ? `Only ${st} left` : `${st} in stock`}</span>{l.status !== 'approved' && <span className="mk-chip">{l.status === 'pending' ? 'In review' : l.status}</span>}</div>
+                  <div className={`mki-bar ${tone}`} title={`${pct}% of everything you listed is still in stock`}><i style={{ width: `${Math.max(st ? 4 : 0, pct)}%` }} /></div>
+                  <small style={{ color: 'var(--mute)' }}>{l.sold || 0} sold · {naira(l.price)} each{days !== null ? ` · about ${days} day${days === 1 ? '' : 's'} of stock at the current pace` : ''}</small>
+                </div>
+                <div className="mki-set">
+                  <input type="number" min="0" max="100000" aria-label={`Stock for ${l.title}`} value={cur === undefined ? st : cur} onChange={(e) => setVal((v) => ({ ...v, [l.id]: e.target.value }))} />
+                  <button type="button" className="mk-btn sm" disabled={cur === undefined || cur === '' || Number(cur) === st} onClick={async () => { await save(l, Number(cur)); setVal((v) => { const n = { ...v }; delete n[l.id]; return n; }); }}>Save</button>
+                  <button type="button" className="mk-btn ghost sm" onClick={() => save(l, st + 10)}>+10</button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {other > 0 && <p className="mka-note">{other} digital or service listing{other > 1 ? 's do' : ' does'} not use stock, so they are not listed here.</p>}
+      </div>
+    </>)}
   </>);
 }
