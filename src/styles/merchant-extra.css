@@ -67,3 +67,23 @@ html:has(.mk[data-theme="light"]:not(.mk-embed)), body:has(.mk[data-theme="light
 .mk[data-theme="light"] .mka-line { stroke:#D97706; } .mk[data-theme="light"] .mka-bar { opacity:.9; }
 @media (max-width: 900px) { .mka-top { margin-top: 0; } .mk[data-theme="light"] .mkd-side { border-bottom-color: var(--line); } }
 @media (prefers-reduced-motion: reduce) { .mka-pop, .mka-blb i { animation:none; transition:none; } }
+
+/* ---------- order tracking timeline ---------- */
+.mkt-wrap { display:grid; gap:8px; }
+.mkt { list-style:none; margin:0; padding:0; display:flex; gap:0; }
+.mkt li { flex:1; min-width:0; display:grid; justify-items:center; gap:3px; text-align:center; position:relative; color: var(--mute); font-size:12px; }
+.mkt li::before { content:''; position:absolute; top:13px; left:-50%; width:100%; height:3px; background: var(--card2); z-index:0; }
+.mkt li:first-child::before { display:none; }
+.mkt li.done::before, .mkt li.now::before { background: var(--v2); }
+.mkt li i { position:relative; z-index:1; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:800; font-size:12px; background: var(--card2); border:2px solid var(--line); color: var(--mute); }
+.mkt li.done i { background: var(--v2); border-color: var(--v2); color:#fff; }
+.mkt li.now i { background: var(--gold); border-color: var(--gold); color:#3B1C00; box-shadow: 0 0 0 5px rgba(251,191,36,.2); }
+.mkt li b { font-size:12.5px; color: var(--sub); } .mkt li.now b { color: var(--txt); } .mkt li small { font-size:10.5px; line-height:1.3; }
+.mkt-code { font-size:13px; color: var(--sub); } .mkt-notes { display:grid; gap:4px; font-size:13px; color: var(--sub); background: var(--card2); border-radius:11px; padding:9px 12px; }
+.mkt-act { display:grid; gap:8px; min-width:230px; margin-top:8px; } .mkt-act input { padding: 8px 11px !important; font-size:13px !important; }
+.mk[data-theme="light"] .mkt li.done i { color:#fff; }
+/* inventory */
+.mki-row { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:10px; align-items:center; }
+.mki-set { display:flex; gap:6px; align-items:center; } .mki-set input { width:92px !important; padding:8px 10px !important; }
+.mki-bar { height:8px; border-radius:9px; background: var(--card2); overflow:hidden; margin-top:6px; min-width:90px; } .mki-bar i { display:block; height:100%; border-radius:9px; background: var(--ok); } .mki-bar.low i { background: var(--warn); } .mki-bar.out i { background: var(--bad); }
+@media (max-width: 560px) { .mkt li small { display:none; } .mkt li b { font-size:11px; } }
