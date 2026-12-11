@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getSessionToken } from '../utils/sessionFetch';
 import { Ic, naira, dt, Stars, useToast } from '../utils/mkui';
+import { Steps, LABEL } from '../components/OrderTrack';
 import { MkIcon, GROUPS, ALL_CATEGORIES, groupOf } from '../utils/mkcats';
 import '../styles/merchant.css';
 import '../styles/market.css';
@@ -181,7 +182,8 @@ function Orders() {
     {orders === null ? <div className="mk-empty">Loading…</div> : orders.length ? <div style={{ display: 'grid', gap: 14 }}>{orders.map((o) => (
       <div className="mk-card" key={o.id} style={{ display: 'grid', gap: 10 }}>
         <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>{o.image ? <img src={o.image} alt="" style={{ width: 84, height: 64, objectFit: 'cover', borderRadius: 12 }} /> : null}<div style={{ flex: 1 }}><h3 style={{ margin: 0 }}>{o.title}</h3><div style={{ color: 'var(--mute)', fontSize: 13 }}>{o.seller} · {naira(o.amount)} · {dt(o.createdAt)}</div></div>
-          <span className={`mk-chip ${o.status === 'refunded' ? 'bad' : o.fulfillment === 'pending' ? 'warn' : 'ok'}`}>{o.status === 'refunded' ? 'Refunded' : o.fulfillment === 'pending' ? 'Waiting for seller' : o.type === 'digital' ? 'Ready' : 'Delivered'}</span></div>
+          <span className={`mk-chip ${o.status === 'refunded' ? 'bad' : o.fulfillment === 'pending' ? 'warn' : 'ok'}`}>{o.status === 'refunded' ? 'Refunded' : o.fulfillment === 'pending' ? (o.stage && o.stage !== 'paid' ? LABEL[o.stage] : 'Waiting for seller') : o.type === 'digital' ? 'Ready' : 'Delivered'}</span></div>
+        {o.status === 'paid' && o.type !== 'digital' && <Steps type={o.type} stage={o.stage} events={o.tracking} createdAt={o.createdAt} code={o.trackingCode} />}
         {o.status === 'paid' && o.deliveryUrl && <a className="mk-btn" href={o.deliveryUrl} target="_blank" rel="noopener noreferrer" style={{ justifySelf: 'start' }}>Open my download</a>}
         {o.deliveryNote && <div className="mk-note">{o.deliveryNote}</div>}{o.merchantNote && <div className="mkm-reply"><b>Message from the seller:</b> {o.merchantNote}</div>}
         {o.sellerPhone && o.fulfillment === 'pending' && <div style={{ color: 'var(--sub)', fontSize: 13.5 }}>Seller contact: <b>{o.sellerPhone}</b></div>}
