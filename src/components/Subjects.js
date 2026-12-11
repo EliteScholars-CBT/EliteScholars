@@ -65,7 +65,7 @@ export default function Subjects({
   // Log every subject's question count for every exam type (once per session).
   useEffect(() => { logQuestionSummary(); }, []);
 
-  // ── Subject metadata, QB, and learn bank ─────────────────────────────────
+  // ── Subject metadata, QB, and learn bank ───────────────────────────────────────
   const getSubjectsAndQB = () => {
     switch (examType) {
       case 'waec':    return { subjects: WAEC_SUBJECTS, qb: WAEC_QB, learn: WAEC_LEARN };
@@ -115,7 +115,7 @@ export default function Subjects({
     if (m === 'game') onStartGame?.();
   };
 
-  // ── Subject click ─────────────────────────────────────────────────────────
+  // ── Subject click ───────────────────────────────────────────────────────────
   const handleSubjectClick = (subjectId) => {
     SFX.select?.(); SFX.submit?.();
     if (mode === 'learn')     { onStartLearn?.(subjectId); return; }
@@ -148,22 +148,39 @@ export default function Subjects({
     return subs;
   };
 
-  // ── Lekki Headmaster novel card (CBT/Flash only) ──────────────────────────
-  const novelCount = mode === 'flashcard'
-    ? getDeck('novel', 'jamb').length
-    : (QB['novel'] || []).length;
+  // ── JAMB novel card (CBT/Flash only). The new novel is on its way: tapping it says "coming soon". ──
+  const [novelSoon, setNovelSoon] = useState(false);
+  const showNovel = mode !== 'learn';
+  const tapNovel = () => { SFX.select?.(); setNovelSoon(true); setTimeout(() => setNovelSoon(false), 3200); };
 
-  const showNovel = mode !== 'learn' && novelCount > 0;
+  const novelCard = (<>
+    <div
+      onClick={tapNovel}
+      className="lekki-card"
+      style={{ margin: '12px 0 0' }}
+    >
+      <div className="lekki-icon" style={{ background: '#FCE7F3', color: '#831843' }}><Icon name="book" size={24} /></div>
+      <div style={{ flex: 1 }}>
+        <div className="lekki-title">Wounds to Wings</div>
+        <div className="lekki-author">New JAMB novel · Literature</div>
+        <div className="lekki-badge" style={{ background: LGRAY, color: GRAY }}>COMING SOON</div>
+      </div>
+      <div className="lekki-question-count">
+        <div className="lekki-question-number" style={{ color: GRAY }}>Soon</div>
+      </div>
+    </div>
+    {novelSoon && <div role="status" style={{ margin: '8px 2px 0', padding: '10px 14px', borderRadius: 12, background: '#EDE9FE', color: '#4C1D95', fontWeight: 600, fontSize: 14 }}>Coming soon. We are getting the new novel ready for you.</div>}
+  </>);
 
   const flashUnavailable = false;
 
-  // ── Whether to use grid layout ────────────────────────────────────────────
+  // ── Whether to use grid layout ──────────────────────────────────────────────────
   // Grid exams (waec/neco/gst) always use grid.
   // JAMB now ALSO use grid for CBT and Learn (not just Learn).
   // Flashcard for JAMB stays as the old card list since it's unavailable anyway.
   const useGridLayout = isGridExam || mode === 'learn' || mode === 'cbt';
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // ── Render ───────────────────────────────────────────────────────────────────
   return (
     <div className="scr fd subjects-wrapper">
       {/* ── Header ── */}
@@ -302,25 +319,8 @@ export default function Subjects({
                   })}
                 </div>
 
-                {/* The Lekki Headmaster novel card — CBT only, below the grid */}
-                {showNovel && !isGridExam && (
-                  <div
-                    onClick={() => handleSubjectClick('novel')}
-                    className="lekki-card"
-                    style={{ margin: '12px 0 0' }}
-                  >
-                    <div className="lekki-icon" style={{ background: '#FCE7F3', color: '#831843' }}><Icon name="book" size={24} /></div>
-                    <div style={{ flex: 1 }}>
-                      <div className="lekki-title">The Lekki Headmaster</div>
-                      <div className="lekki-author">Kabir Alabi Garba · Literature</div>
-                      <div className="lekki-badge" style={{ background: LGRAY, color: GRAY }}>NOVEL</div>
-                    </div>
-                    <div className="lekki-question-count">
-                      <div className="lekki-question-number" style={{ color: GRAY }}>{novelCount}</div>
-                      <div>{mode === 'flashcard' ? 'cards' : 'questions'}</div>
-                    </div>
-                  </div>
-                )}
+                {/* The JAMB novel card: coming soon, below the grid */}
+                {showNovel && !isGridExam && novelCard}
               </>
             );
           })()
@@ -361,6 +361,7 @@ export default function Subjects({
                     </div>
                   );
                 })}
+                {showNovel && novelCard}
               </div>
             );
           })()

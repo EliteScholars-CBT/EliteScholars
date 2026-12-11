@@ -12,5 +12,5 @@ export const SUBJ = {
   physics: { icon: '⚡', label: 'Physics', color: '#B45309', bg: '#FEF3C7' },
   government: { icon: '🏛️', label: 'Government', color: '#3F6212', bg: '#F7FEE7' },
   literature: { icon: '📚', label: 'Literature', color: '#831843', bg: '#FCE7F3' },
-  novel: { icon: '📗', label: 'The Lekki Headmaster', color: '#831843', bg: '#FCE7F3' },
+  novel: { icon: '📗', label: 'Wounds to Wings', color: '#831843', bg: '#FCE7F3' },
 };
