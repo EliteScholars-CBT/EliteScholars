@@ -5,7 +5,7 @@
 //   review           (signed in) rate something I bought
 import crypto from "crypto";
 import { sendOk, sendErr, sendMethodNotAllowed, setCors, readBody } from "../_helpers/response.js";
-import { requireUser } from "../_helpers/session.js";
+import { requireUser, parseSessionToken, tokenFromRequest } from "../_helpers/session.js";
 import { rateLimitOk } from "../_helpers/guard.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 import { getFirstName } from "../_helpers/premium.js";
@@ -13,6 +13,12 @@ import { stageOf } from "../_helpers/tracking.js";
 import { CATEGORIES, TYPES, clean, publicListing, refreshRating, logMarket, imageUrl } from "../_helpers/market.js";
 
 const FLW_SECRET_KEY = process.env.FLW_SECRET_KEY;
+
+// The demo listings (review_note "demo-seed") are test data: only the owner account sees or buys them.
+const DEMO_VIEWER = "michaelokpegboro@gmail.com";
+const isDemo = (l) => l && l.review_note === "demo-seed";
+const viewerEmail = (req) => { const p = parseSessionToken(tokenFromRequest(req)); return p && p.email ? String(p.email).toLowerCase() : ""; };
+const canSeeDemo = (req) => viewerEmail(req) === DEMO_VIEWER;
 
 export default async function handler(req, res) {
   setCors(res);
@@ -31,7 +37,8 @@ export default async function handler(req, res) {
       const sort = String(req.query.sort || "popular");
       query = sort === "new" ? query.order("created_at", { ascending: false }) : sort === "price_low" ? query.order("price_ngn", { ascending: true }) : sort === "price_high" ? query.order("price_ngn", { ascending: false }) : sort === "rating" ? query.order("rating_avg", { ascending: false }) : query.order("sold", { ascending: false }).order("created_at", { ascending: false });
       const { data } = await query.limit(120);
-      const items = (data || []).filter((l) => l.merchants && l.merchants.status === "active").map((l) => publicListing(sb, l, l.merchants));
+      const demoOk = canSeeDemo(req);
+      const items = (data || []).filter((l) => l.merchants && l.merchants.status === "active" && (demoOk || !isDemo(l))).map((l) => publicListing(sb, l, l.merchants));
       return sendOk(res, { items, categories: CATEGORIES });
     }
 
@@ -39,7 +46,7 @@ export default async function handler(req, res) {
       if (!(await rateLimitOk(req, res, "marketitem", 300, 3600))) return;
       const id = String(req.query.id || "");
       const { data: l } = await sb.from("market_listings").select("*, merchants(id,business_name,description,status,created_at)").eq("id", id).maybeSingle();
-      if (!l || l.status !== "approved" || !l.merchants || l.merchants.status !== "active") return sendErr(res, "This item is not available.", 404);
+      if (!l || l.status !== "approved" || !l.merchants || l.merchants.status !== "active" || (isDemo(l) && !canSeeDemo(req))) return sendErr(res, "This item is not available.", 404);
       await sb.from("market_listings").update({ views: (l.views || 0) + 1 }).eq("id", l.id);
       const { data: rev } = await sb.from("market_reviews").select("rating,comment,student_name,merchant_reply,created_at").eq("listing_id", l.id).eq("status", "visible").order("created_at", { ascending: false }).limit(40);
       const { count: sellerSales } = await sb.from("market_orders").select("id", { count: "exact", head: true }).eq("merchant_id", l.merchant_id).eq("status", "paid");
@@ -54,7 +61,7 @@ export default async function handler(req, res) {
       if (!(await rateLimitOk(req, res, "marketpay", 12, 3600, email))) return;
       const b = readBody(req);
       const { data: l } = await sb.from("market_listings").select("*, merchants(id,business_name,status)").eq("id", String(b.id || "")).maybeSingle();
-      if (!l || l.status !== "approved" || !l.merchants || l.merchants.status !== "active") return sendErr(res, "This item is not available right now.", 404);
+      if (!l || l.status !== "approved" || !l.merchants || l.merchants.status !== "active" || (isDemo(l) && email.toLowerCase() !== DEMO_VIEWER)) return sendErr(res, "This item is not available right now.", 404);
       if (l.type === "physical" && l.stock != null && l.stock <= 0) return sendErr(res, "Sorry, this is out of stock.");
       const phone = clean(b.phone, 25), address = clean(b.address, 300), note = clean(b.note, 300);
       if (l.type !== "digital" && phone.replace(/\D/g, "").length < 10) return sendErr(res, "Add a phone number so the seller can reach you.");

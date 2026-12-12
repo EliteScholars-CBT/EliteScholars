@@ -64,7 +64,7 @@ export const SHOP_ITEMS = [
       'Practice questions with explained answers',
       'Read it in the Elite Scholars app on any device',
     ],
-    cover: { from: '#2E1065', to: '#6D28D9', accent: '#F59E0B', motif: 'jamb' },
+    cover: { from: '#C2410C', to: '#7F1D1D', accent: '#FDE68A', motif: 'wounds' },
   },
   {
     id: 'shop_2',
@@ -133,7 +133,7 @@ export const SHOP_ITEMS = [
     title: 'Biology Comics: Journey Through the Cell',
     description: 'A visual tour of cell structure & function — mitochondria, nucleus & more, in panels.',
     price: '₦700',
-    image: 'comic-cell-journey.jpg',
+    image: 'cell-journey.jpg'.replace('cell-journey', 'comic-cell-journey'),
     link: 'https://elitescholars.site/shop/comic-cell-journey',
     category: 'Comics',
     badge: null,
