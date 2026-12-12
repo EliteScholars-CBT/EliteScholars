@@ -18,7 +18,7 @@ export const BOOK_PARTS = {
     "literature": join(() => import("./jamb/literature.js"), () => import("./jamb/literature.2.js"), () => import("./jamb/literature.3.js")),
     "accounting": join(() => import("./jamb/accounting.js"), () => import("./jamb/accounting.2.js"), () => import("./jamb/accounting.3.js")),
   },
-  "lekki-headmaster": {
-    "lekki-headmaster": join(() => import("./novels/lekki-headmaster.js"), () => import("./novels/lekki-headmaster.2.js")),
+  "wounds-to-wings": {
+    "wounds-to-wings": () => import("./novels/wounds-to-wings.js"),
   },
 };
