@@ -149,14 +149,13 @@ export default function Subjects({
     return subs;
   };
 
-  // ── JAMB novel card (CBT/Flash only). The new novel is on its way: tapping it says "coming soon". ──
-  const [novelSoon, setNovelSoon] = useState(false);
+  // ── JAMB novel card (CBT and Flash). Wounds to Wings is live: tapping it opens the practice or the cards. ──
   const showNovel = mode !== 'learn';
-  const tapNovel = () => { SFX.select?.(); setNovelSoon(true); setTimeout(() => setNovelSoon(false), 3200); };
+  const novelCount = showNovel ? getJambTotalCount('novel') : 0;
 
-  const novelCard = (<>
+  const novelCard = (
     <div
-      onClick={tapNovel}
+      onClick={() => handleSubjectClick('novel')}
       className="lekki-card"
       style={{ margin: '12px 0 0' }}
     >
@@ -164,14 +163,14 @@ export default function Subjects({
       <div style={{ flex: 1 }}>
         <div className="lekki-title">Wounds to Wings</div>
         <div className="lekki-author">New JAMB novel · Literature</div>
-        <div className="lekki-badge" style={{ background: LGRAY, color: GRAY }}>COMING SOON</div>
+        <div className="lekki-badge" style={{ background: '#FCE7F3', color: '#831843' }}>{mode === 'flashcard' ? 'REVISE' : 'READY'}</div>
       </div>
       <div className="lekki-question-count">
-        <div className="lekki-question-number" style={{ color: GRAY }}>Soon</div>
+        <div className="lekki-question-number" style={{ color: '#831843' }}>{novelCount}</div>
+        <div>{mode === 'flashcard' ? 'cards' : 'questions'}</div>
       </div>
     </div>
-    {novelSoon && <div role="status" style={{ margin: '8px 2px 0', padding: '10px 14px', borderRadius: 12, background: '#EDE9FE', color: '#4C1D95', fontWeight: 600, fontSize: 14 }}>Coming soon. We are getting the new novel ready for you.</div>}
-  </>);
+  );
 
   const flashUnavailable = false;
 
@@ -320,7 +319,7 @@ export default function Subjects({
                   })}
                 </div>
 
-                {/* The JAMB novel card: coming soon, below the grid */}
+                {/* The JAMB novel card, below the grid */}
                 {showNovel && !isGridExam && novelCard}
               </>
             );
