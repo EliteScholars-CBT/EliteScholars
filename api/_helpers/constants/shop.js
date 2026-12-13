@@ -41,8 +41,7 @@ export const SHOP_ITEMS = [
     cover: { from: '#0B1F4D', to: '#1D4ED8', accent: '#F5B82E', motif: 'jamb' },
   },
   {
-    // Item id stays 'lekki_headmaster' so the price, admin settings and past purchases keep working.
-    id: 'lekki_headmaster',
+    id: 'wounds_to_wings',
     slug: 'wounds-to-wings',
     kind: 'book',
     comingSoon: false,
@@ -133,7 +132,7 @@ export const SHOP_ITEMS = [
     title: 'Biology Comics: Journey Through the Cell',
     description: 'A visual tour of cell structure & function — mitochondria, nucleus & more, in panels.',
     price: '₦700',
-    image: 'cell-journey.jpg'.replace('cell-journey', 'comic-cell-journey'),
+    image: 'comic-cell-journey.jpg',
     link: 'https://elitescholars.site/shop/comic-cell-journey',
     category: 'Comics',
     badge: null,
