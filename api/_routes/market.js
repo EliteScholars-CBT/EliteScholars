@@ -11,6 +11,7 @@ import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 import { getFirstName } from "../_helpers/premium.js";
 import { stageOf } from "../_helpers/tracking.js";
 import { CATEGORIES, TYPES, clean, publicListing, refreshRating, logMarket, imageUrl } from "../_helpers/market.js";
+import { sponsoredListings } from "../_helpers/adsManager.js";
 
 const FLW_SECRET_KEY = process.env.FLW_SECRET_KEY;
 
@@ -38,7 +39,14 @@ export default async function handler(req, res) {
       query = sort === "new" ? query.order("created_at", { ascending: false }) : sort === "price_low" ? query.order("price_ngn", { ascending: true }) : sort === "price_high" ? query.order("price_ngn", { ascending: false }) : sort === "rating" ? query.order("rating_avg", { ascending: false }) : query.order("sold", { ascending: false }).order("created_at", { ascending: false });
       const { data } = await query.limit(120);
       const demoOk = canSeeDemo(req);
-      const items = (data || []).filter((l) => l.merchants && l.merchants.status === "active" && (demoOk || !isDemo(l))).map((l) => publicListing(sb, l, l.merchants));
+      let items = (data || []).filter((l) => l.merchants && l.merchants.status === "active" && (demoOk || !isDemo(l))).map((l) => publicListing(sb, l, l.merchants));
+      // Paid ads put a merchant's own listing at the very top, marked "Sponsored" (not while searching).
+      if (!q && items.length) {
+        const sp = await sponsoredListings(sb, req.query);
+        const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+        const top = sp.filter((x) => byId[x.listingId]).map((x) => ({ ...byId[x.listingId], sponsored: true, adId: x.adId }));
+        if (top.length) items = [...top, ...items.filter((i) => !top.some((t) => t.id === i.id))];
+      }
       return sendOk(res, { items, categories: CATEGORIES });
     }
 
