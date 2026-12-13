@@ -10,6 +10,7 @@ import { initiatePayment } from '../utils/profileApi';
 import ProCards from './ProCards';
 import GroupPlans from './GroupPlans';
 import Icon, { EmojiIcon } from './Icon';
+import { ShopTabs, MarketStrip, OrdersStrip } from './ShopMarket';
 
 const CATEGORY_ICON = {
   Notes: 'pen',
@@ -19,7 +20,7 @@ const CATEGORY_ICON = {
   Comics: 'bookOpen',
 };
 
-// ── Fallback SVG when image is missing ───────────────────────────────────────
+// ── Fallback SVG when image is missing ─────────────────────────────────────────────────────────────────────────────────────────
 function ShopItemPlaceholder({ category, color = '#8B5CF6' }) {
   return (
     <div className="shop-item-placeholder" style={{ background: `${color}12`, color }}>
@@ -29,7 +30,7 @@ function ShopItemPlaceholder({ category, color = '#8B5CF6' }) {
   );
 }
 
-// ── Secure image URL — only allow our own /shop/ path ────────────────────────
+// ── Secure image URL — only allow our own /shop/ path ─────────────────────────────────────────────────────────────────
 function getImageUrl(filename) {
   if (!filename) return null;
   // Strip any path traversal attempts, allow only filename
@@ -69,7 +70,7 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
   const FMT = (n) => n?.toLocaleString('en-NG') ?? '0';
 
 
-  // ── Fetch shop data ────────────────────────────────────────────────────────
+  // ── Fetch shop data ─────────────────────────────────────────────────────────────────────────────
   useEffect(() => {
     fetchShopData()
       .then(data => {
@@ -88,7 +89,7 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
     }).catch(() => {});
   }, [userEmail]);
 
-  // ── Check server-side pro status ───────────────────────────────────────
+  // ── Check server-side pro status ─────────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!userEmail) return;
     fetchPremiumStatus(userEmail).then(data => {
@@ -100,7 +101,7 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
     }).catch(() => {});
   }, [userEmail]);
 
-  // ── Payment redirect check ─────────────────────────────────────────────────
+  // ── Payment redirect check ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('payment') === 'success' && params.get('plan') !== 'shop' && params.get('email') === userEmail) {
@@ -111,7 +112,7 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
     }
   }, [userEmail]);
 
-  // ── Shop visited achievement ───────────────────────────────────────────────
+  // ── Shop visited achievement ───────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!userEmail) return;
     const existing = loadAchievements(userEmail);
@@ -154,9 +155,11 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
 
         <GroupPlans userEmail={userEmail} name={name} pricing={pricing} />
 
+        <ShopTabs />
+
         {/* ── Books: look inside in 3D, buy, and read in the app ── */}
         {bookItems.length > 0 && (
-          <div className="shop-category-section">
+          <div className="shop-category-section" id="shop-books">
             <div className="shop-category-label"><Icon name="bookOpen" size={15} /> Books</div>
             <div className="shop-grid">
               {bookItems.map((b) => (
@@ -247,6 +250,9 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
             </div>
           ))
         )}
+
+        <MarketStrip />
+        {userEmail ? <OrdersStrip /> : null}
 
         {buyErr && <div className="shop-footer-note" style={{ color: '#f87171' }}>{buyErr}</div>}
         <div className="shop-footer-note">
