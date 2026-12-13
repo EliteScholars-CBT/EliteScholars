@@ -51,6 +51,7 @@ import adminMarket from "./_routes/admin-market.js";
 import adminPayroll from "./_routes/admin-payroll.js";
 import nudge from "./_routes/nudge.js";
 import library from "./_routes/library.js";
+import { EXTRA_ROUTES } from "./_routes/extra-routes.js";
 
 // Several routes share one handler and are told which operation via ?op=
 function withOp(fn, op) {
@@ -257,6 +258,8 @@ const ROUTES = {
   "admin/access": withOp(adminAccess, "access"),
   "admin/access-action": withOp(adminAccess, "access-action"),
 };
+
+Object.assign(ROUTES, EXTRA_ROUTES); // newer features register themselves in extra-routes.js
 
 export default async function handler(req, res) {
   const route = String(req.query?.route || "");
