@@ -1,0 +1,77 @@
+// Merchant ads (Ads Manager): shared rules for the merchant, public and admin routes.
+// An ad is paid for by the merchant's earnings balance when the admin approves it (price per day is set in
+// settings key "ad_manager"; it starts at 0 as a launch offer). Approved ads run from approval for `days` days.
+import { getSupabase } from "./supabase.js";
+import { BUCKET, CATEGORIES } from "./market.js";
+
+export const EXAMS = ["jamb", "waec", "neco", "gst", "postutme"];
+export const SUBJECT_TAGS = ["english", "mathematics", "physics", "chemistry", "biology", "economics", "government", "literature", "accounting", "geography", "commerce", "civic education", "agricultural science", "computer studies"];
+export const PLACEMENTS = ["learn", "market", "results"];
+export const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+export const CATEGORY_TAGS = CATEGORIES.map((c) => `shop:${slug(c)}`);
+export const INTEREST_TAGS = [...SUBJECT_TAGS.map((s) => `subject:${slug(s)}`), ...CATEGORY_TAGS];
+
+export const DEFAULT_AD_SETTINGS = { enabled: true, ratePerDay: 0, maxDays: 30, minDays: 1 };
+
+export async function getAdSettings(sb = getSupabase()) {
+  try {
+    const { data } = await sb.from("settings").select("value").eq("key", "ad_manager").maybeSingle();
+    const v = (data && data.value) || {};
+    const n = (x, d, lo, hi) => { const k = Math.floor(Number(x)); return Number.isFinite(k) ? Math.min(hi, Math.max(lo, k)) : d; };
+    return { enabled: v.enabled !== false, ratePerDay: n(v.ratePerDay, 0, 0, 1000000), maxDays: n(v.maxDays, 30, 1, 365), minDays: 1 };
+  } catch { return { ...DEFAULT_AD_SETTINGS }; }
+}
+
+// What a merchant has spent on ads (counted once the ad is approved) and what is held for ads still in review.
+export async function adMoney(sb, merchantId) {
+  const { data } = await sb.from("market_ads").select("cost,status").eq("merchant_id", merchantId).limit(2000);
+  let spent = 0, held = 0;
+  for (const a of data || []) {
+    if (a.status === "approved" || a.status === "paused" || a.status === "ended") spent += a.cost || 0;
+    else if (a.status === "pending") held += a.cost || 0;
+  }
+  return { spent, held };
+}
+
+export const adImage = (sb, p) => {
+  if (!p) return null;
+  if (/^https:\/\//.test(p)) return p;
+  try { return sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl; } catch { return null; }
+};
+
+export const cleanTargeting = (t) => {
+  const exams = (Array.isArray(t && t.exams) ? t.exams : []).map((x) => String(x).toLowerCase()).filter((x) => EXAMS.includes(x));
+  const interests = (Array.isArray(t && t.interests) ? t.interests : []).map((x) => String(x).toLowerCase()).filter((x) => INTEREST_TAGS.includes(x));
+  return { exams: [...new Set(exams)], interests: [...new Set(interests)].slice(0, 12) };
+};
+
+export const isLive = (a, now = Date.now()) => a.status === "approved" && a.starts_at && a.ends_at && new Date(a.starts_at).getTime() <= now && new Date(a.ends_at).getTime() > now;
+
+// How well an ad fits a viewer. null = does not fit at all. Broad ads (no targeting) always fit with a low score.
+export function fitScore(ad, viewer) {
+  const t = ad.targeting || {};
+  const exams = t.exams || [], ints = t.interests || [];
+  if (exams.length && !(viewer.exam && exams.includes(viewer.exam))) return null;
+  let score = 1;
+  if (exams.length) score += 2;
+  if (ints.length) {
+    const hit = ints.filter((i) => viewer.interests.includes(i)).length;
+    if (!hit) return null;
+    score += 3 * hit;
+  }
+  return score;
+}
+
+export const statusLabel = { draft: "Draft", pending: "In review", approved: "Live", rejected: "Not approved", paused: "Paused", ended: "Finished" };
+
+export function dayList(n) {
+  const out = [];
+  const H = 3600000, D = 86400000, now = Date.now();
+  for (let i = n - 1; i >= 0; i--) out.push(new Date(now - i * D + H).toISOString().slice(0, 10));
+  return out;
+}
+
+// Finish ads whose time is up (called whenever ads are listed or served).
+export async function endExpired(sb) {
+  try { await sb.from("market_ads").update({ status: "ended", updated_at: new Date().toISOString() }).eq("status", "approved").lt("ends_at", new Date().toISOString()); } catch { /* best effort */ }
+}
