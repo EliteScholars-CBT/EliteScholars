@@ -49,11 +49,14 @@ export const publicListing = (sb, l, merchant) => ({
 });
 
 // Wallet: pending (paid, not yet delivered), available (delivered, not yet requested), requested, paid out.
+// Ads the merchant has paid for (approved, paused or finished) come out of the available balance.
 export async function walletOf(sb, merchantId) {
-  const [{ data: orders }, { data: payouts }] = await Promise.all([
+  const [{ data: orders }, { data: payouts }, { data: ads }] = await Promise.all([
     sb.from("market_orders").select("net,fee,amount,fulfillment,status").eq("merchant_id", merchantId).limit(20000),
     sb.from("market_payouts").select("amount,status").eq("merchant_id", merchantId).limit(5000),
+    sb.from("market_ads").select("cost,status").eq("merchant_id", merchantId).in("status", ["approved", "paused", "ended"]).limit(2000),
   ]);
+  const adSpend = (ads || []).reduce((a, x) => a + (x.cost || 0), 0);
   let pending = 0, cleared = 0, gross = 0, fees = 0, count = 0;
   for (const o of orders || []) {
     if (o.status !== "paid") continue;
@@ -62,7 +65,7 @@ export async function walletOf(sb, merchantId) {
   }
   let requested = 0, paid = 0;
   for (const p of payouts || []) { if (p.status === "requested") requested += p.amount; else if (p.status === "paid") paid += p.amount; }
-  return { pending, available: cleared - requested - paid, requested, paid, earned: pending + cleared, gross, fees, orders: count, minPayout: MIN_PAYOUT };
+  return { pending, available: cleared - requested - paid - adSpend, adSpend, requested, paid, earned: pending + cleared, gross, fees, orders: count, minPayout: MIN_PAYOUT };
 }
 
 export async function refreshRating(sb, listingId) {
