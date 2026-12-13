@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Book3D from '../components/Book3D';
 import BookChapter from '../components/BookBlocks';
 import { getSessionToken } from '../utils/sessionFetch';
+import { ShopTabs, MarketStrip, OrdersStrip } from '../components/ShopMarket';
 import '../styles/book.css';
 
 const SUBJECT_COLORS = { english: '#0369A1', mathematics: '#1D4ED8', physics: '#B45309', chemistry: '#9A3412', biology: '#065F46', economics: '#7C3AED', government: '#3F6212', literature: '#831843', accounting: '#0F766E' };
@@ -29,6 +30,8 @@ function TopBar() {
       <Link to="/" className="shp-brand"><img src="/android-chrome-192x192.png" alt="" />Elite Scholars</Link>
       <nav className="shp-nav">
         <Link to="/shop" className="shp-link">Shop</Link>
+        <Link to="/market" className="shp-link">Marketplace</Link>
+        <Link to="/market/orders" className="shp-link">My orders</Link>
         <Link to="/app" className="shp-cta">Open the app</Link>
       </nav>
     </header>
@@ -201,7 +204,8 @@ export default function ShopPage() {
         </div>
       </div>
       <main className="shp-main">
-        <h2 className="shp-sec">Books</h2>
+        <ShopTabs />
+        <h2 className="shp-sec" id="shop-books">Books</h2>
         {books.length === 0 ? <p style={{ color: '#6d5d4b' }}>New books are on the way. Check back soon.</p> : (
           <div className="shp-grid">
             {books.map((b) => (
@@ -217,6 +221,8 @@ export default function ShopPage() {
             ))}
           </div>
         )}
+        <MarketStrip />
+        <OrdersStrip />
         <div className="shp-trust">
           <div><b>Read it in the app</b>Your books live in your Elite Scholars account, on any phone or laptop.</div>
           <div><b>Protected, fair for everyone</b>No downloads and no printing, so the authors' work stays theirs.</div>
