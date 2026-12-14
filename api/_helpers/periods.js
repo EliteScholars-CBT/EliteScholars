@@ -16,7 +16,7 @@ function dayKeys(from, to, cap = 400) {
 }
 
 export function resolvePeriod(key, now = Date.now()) {
-  const k = PERIODS.includes(String(key)) ? String(key) : "month";
+  const k = PERIODS.includes(String(key)) ? String(key) : "today";
   const today0 = dayStart(now), t = lagosISO(now);
   let from = today0, to = now, label = "Today";
   if (k === "yesterday") { from = today0 - D; to = today0 - 1; label = "Yesterday"; }

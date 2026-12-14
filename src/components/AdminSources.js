@@ -8,7 +8,7 @@ export const labelOf = (k) => SOURCE_LABELS[k] || (k ? k.charAt(0).toUpperCase()
 
 export default function AdminSources({ token, onAuthFail }) {
   const api = useMemo(() => makeApi(token, onAuthFail), [token, onAuthFail]);
-  const [range, setRange] = useState('month');
+  const [range, setRange] = useState('today');
   const [ref, setRef] = useState('');
   const [draft, setDraft] = useState('');
   const [s, setS] = useState(null);
