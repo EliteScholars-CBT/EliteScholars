@@ -88,7 +88,7 @@ function PostDetail({ p }) {
 
 export default function AdminBlog({ token, onAuthFail }) {
   const api = useMemo(() => makeApi(token, onAuthFail), [token, onAuthFail]);
-  const [range, setRange] = useState('month');
+  const [range, setRange] = useState('today');
   const [b, setB] = useState(null);
   const [index, setIndex] = useState([]);
   const [err, setErr] = useState('');
