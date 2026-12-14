@@ -13,7 +13,7 @@ const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');
 export default function AdminReminders({ token, onAuthFail }) {
   const api = useMemo(() => makeApi(token, onAuthFail), [token, onAuthFail]);
   const [d, setD] = useState(null);
-  const [range, setRange] = useState('week');
+  const [range, setRange] = useState('today');
   const [err, setErr] = useState('');
   const [em, setEm] = useState(null);
   const [due, setDue] = useState(null);
