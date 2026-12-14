@@ -17,14 +17,14 @@ export default function AdminAds({ token, onAuthFail, only }) {
   const api = useMemo(() => makeApi(token, onAuthFail), [token, onAuthFail]);
   const [ads, setAds] = useState(null);
   const [stats, setStats] = useState(null);
-  const [range, setRange] = useState('month');
+  const [range, setRange] = useState('today');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState(only === 'earnings' ? 'adsterra' : 'own');
   const [ast, setAst] = useState(null);
   const [agb, setAgb] = useState('date');
-  const [arange, setArange] = useState('month');
+  const [arange, setArange] = useState('today');
 
   const load = useCallback(async () => {
     try { const d = await api('ads'); setAds(d.ads); setErr(''); } catch (e) { if (e.message !== 'auth') setErr(e.message); }

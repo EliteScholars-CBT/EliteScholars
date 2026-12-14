@@ -21,7 +21,8 @@ function resolve(range) {
   if (range === "lastmonth") { const first = `${today.slice(0, 7)}-01`; const to = addDays(first, -1); return { from: `${to.slice(0, 7)}-01`, to, label: "Last month" }; }
   if (range === "year") return { from: `${today.slice(0, 4)}-01-01`, to: today, label: "This year" };
   if (range === "all") return { from: ALL_FROM, to: today, label: "All time" };
-  return { from: `${today.slice(0, 7)}-01`, to: today, label: "This month" };
+  if (range === "month") return { from: `${today.slice(0, 7)}-01`, to: today, label: "This month" };
+  return { from: today, to: today, label: "Today" };
 }
 
 class Bad extends Error {}
@@ -65,7 +66,7 @@ export default async function handler(req, res) {
   const key = (process.env.ADSTERRA_API || process.env.ADSTERRA_API_KEY || "").trim();
   if (!key) return sendOk(res, { adsterra: { configured: false, message: "ADSTERRA_API is not set in Vercel (Settings → Environment Variables). Add it, then redeploy." } });
 
-  const range = RANGES.includes(String(req.query.range)) ? String(req.query.range) : "month";
+  const range = RANGES.includes(String(req.query.range)) ? String(req.query.range) : "today";
   const gb = GROUPS.includes(String(req.query.group_by)) ? String(req.query.group_by) : "date";
   const { from, to, label } = resolve(range);
   const ck = `${range}:${gb}:${to}`;
