@@ -36,6 +36,7 @@ if (window.location.pathname === '/') prefetchWhenIdle(appImport);
 // Loaded on demand so students never download the admin dashboard code.
 const Admin = lazyRetry(() => import('./pages/Admin'));
 const Partner = lazyRetry(() => import('./pages/Partner'));
+const SalesPortal = lazyRetry(() => import('./pages/SalesPortal'));
 const HireApply = lazyRetry(() => import('./pages/Hire').then((m) => ({ default: m.HireApply })));
 const HireResearch = lazyRetry(() => import('./pages/Hire').then((m) => ({ default: m.HireResearch })));
 const GamePage = lazyRetry(() => import('./pages/GamePage'));
@@ -94,6 +95,8 @@ root.render(
           <Route path="/hire/r/:token" element={<HireResearch />} />
           <Route path="/hire/:slug" element={<HireApply />} />
           <Route path="/partner" element={<Partner />} />
+          <Route path="/sales-specialist" element={<SalesPortal />} />
+          <Route path="/sales" element={<SalesPortal />} />
 
           {/* Old top-level links kept alive so nothing already shared or
               indexed 404s. */}
