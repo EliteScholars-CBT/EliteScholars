@@ -3,10 +3,12 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { TrendChart } from './AdminCharts';
 import { Ic, naira, dt, dtt, Stars } from '../utils/mkui';
 import '../styles/merchant.css';
+import AdminMerchantAds from './AdminMerchantAds';
+import AdminSales from './AdminSales';
 
 const LST = { draft: ['Draft', ''], pending: ['In review', 'warn'], approved: ['Live', 'ok'], rejected: ['Rejected', 'bad'], paused: ['Paused', 'blue'] };
 
-export default function AdminMarket({ token, onAuthFail }) {
+function MarketMain({ token, onAuthFail }) {
   const [d, setD] = useState(null);
   const [tab, setTab] = useState('queue');
   const [err, setErr] = useState('');
@@ -88,6 +90,23 @@ export default function AdminMarket({ token, onAuthFail }) {
           <div className="mk-acts" style={{ marginTop: 8 }}><button type="button" className="mk-btn ghost sm" onClick={() => run('review-action', { id: r.id, action: r.status === 'hidden' ? 'show' : 'hide' }, r.status === 'hidden' ? 'Review is visible again.' : 'Review hidden.')}>{r.status === 'hidden' ? 'Show' : 'Hide'}</button></div></div>))}{!d.reviews.length && <div className="mk-empty">No reviews yet.</div>}</div>}
 
       {tab === 'log' && <div className="mk-panel"><div className="mk-log">{d.log.filter((x) => match(`${x.merchant} ${x.action} ${x.detail || ''} ${x.actor}`)).map((x) => <div key={x.id}><time>{dtt(x.created_at)}</time><span><b>{x.merchant || 'platform'}</b> · {x.action.replace(/_/g, ' ')}{x.detail ? ` · ${x.detail}` : ''} <small style={{ color: 'var(--mute)' }}>({x.actor})</small></span></div>)}</div>{!d.log.length && <div className="mk-empty">No activity yet.</div>}</div>}
+    </div>
+  );
+}
+
+// The Marketplace tab also holds merchant ads and the sales team, so there is one place for everything that earns.
+export default function AdminMarket(props) {
+  const [sec, setSec] = useState('market');
+  return (
+    <div>
+      <div className="sp-wrap sp-embed" style={{ marginBottom: 6 }}>
+        <nav className="sp-nav" aria-label="Marketplace sections">
+          {[['market', 'Marketplace'], ['ads', 'Merchant ads'], ['sales', 'Sales team']].map(([k, l]) => <button key={k} type="button" className={sec === k ? 'on' : ''} onClick={() => setSec(k)}>{l}</button>)}
+        </nav>
+      </div>
+      {sec === 'market' && <MarketMain {...props} />}
+      {sec === 'ads' && <AdminMerchantAds {...props} />}
+      {sec === 'sales' && <AdminSales {...props} />}
     </div>
   );
 }
