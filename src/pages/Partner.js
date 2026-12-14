@@ -66,7 +66,7 @@ export default function Partner() {
   const [data, setData] = useState(null);
   const [tab, setTab] = useState('overview');
   const [metric, setMetric] = useState('signups');
-  const [range, setRange] = useState('month');
+  const [range, setRange] = useState('today');
   const [refFilter, setRefFilter] = useState('all');
   const [bank, setBank] = useState({ bankName: '', accountName: '', accountNumber: '' });
   const [pw, setPw] = useState({ current: '', next: '' });
