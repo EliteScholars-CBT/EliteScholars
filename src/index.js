@@ -45,6 +45,7 @@ import NextRedirect from './components/NextRedirect';
 const ShopPage = lazyRetry(() => import('./pages/ShopPage'));
 const Merchants = lazyRetry(() => import('./pages/Merchants'));
 const MerchantDash = lazyRetry(() => import('./pages/MerchantDash'));
+const MerchantAds = lazyRetry(() => import('./pages/MerchantAds'));
 const Market = lazyRetry(() => import('./pages/Market'));
 const BookReader = lazyRetry(() => import('./pages/BookReader'));
 
@@ -74,6 +75,7 @@ root.render(
           {/* Public book shop (3D previews, free samples) and the in-app reader for bought books */}
           <Route path="/merchants" element={<Merchants />} />
           <Route path="/merchants/dashboard" element={<MerchantDash />} />
+          <Route path="/merchants/ads" element={<MerchantAds />} />
           <Route path="/market" element={<Market />} />
           <Route path="/market/:id" element={<Market />} />
           <Route path="/shop" element={<ShopPage />} />
