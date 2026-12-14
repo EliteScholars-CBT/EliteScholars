@@ -17,6 +17,18 @@ export function adInterests(examType) {
   return [...new Set(tags)].slice(0, 24);
 }
 
+// Best guess of the exam this student prepares for: the one whose Learn subjects they opened most often.
+export function guessExam() {
+  const n = {};
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const m = /^es_learn_(jamb|waec|neco|gst|postutme)_/.exec(localStorage.key(i) || '');
+      if (m) n[m[1]] = (n[m[1]] || 0) + 1;
+    }
+  } catch { /* ignore */ }
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || '';
+}
+
 // Remember a marketplace category the student looked at (most recent first).
 export function noteShopInterest(category) {
   if (!category || category === 'all') return;
