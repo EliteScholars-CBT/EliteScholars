@@ -185,9 +185,9 @@ function sum(orders) {
 }
 
 export function Analytics({ d, newListing }) {
-  const [r, setR] = useState(() => { try { const v = localStorage.getItem('es_mk_range'); return RANGES.some((x) => x[0] === v) ? v : '30'; } catch { return '30'; } });
+  const [r, setR] = useState('today'); // always opens on Today
   const [metric, setMetric] = useState('rev');
-  const pick = (v) => { setR(v); try { localStorage.setItem('es_mk_range', v); } catch { /* ignore */ } };
+  const pick = (v) => setR(v);
   const w = useMemo(() => windowOf(r), [r]);
   const A = useMemo(() => {
     const inR = (o, a, b) => { const k = dayKey(o.createdAt); return k >= a && k <= b; };
