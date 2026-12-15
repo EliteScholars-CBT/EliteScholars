@@ -69,7 +69,10 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
         <label className="mk-f">Short text <small>{(f.body || '').length}/160</small><textarea value={f.body} onChange={set('body')} maxLength={160} style={{ minHeight: 64 }} /></label>
         <div className="mk-row2">
           <label className="mk-f">Button text <small>{(f.cta || '').length}/24</small><input value={f.cta} onChange={set('cta')} maxLength={24} placeholder="Open" /></label>
-          <label className="mk-f">Run for (days) <small>1 to {settings.maxDays}</small><input type="number" min="1" max={settings.maxDays} value={f.days} onChange={set('days')} /></label>
+        </div>
+        <div className="mk-f">How long should it run? <small>You choose, 1 to {settings.maxDays} days</small>
+          <div className="mk-filter" role="group" aria-label="Duration" style={{ flexWrap: 'wrap' }}>{[1, 3, 7, 14, 30, 60, 90].filter((n) => n <= settings.maxDays).map((n) => <button key={n} type="button" aria-pressed={Number(f.days) === n} className={Number(f.days) === n ? 'on' : ''} onClick={() => setF((x) => ({ ...x, days: n }))}>{n === 1 ? '1 day' : `${n} days`}</button>)}</div>
+          <input type="number" min="1" max={settings.maxDays} value={f.days} onChange={set('days')} placeholder="Or type your own number of days" />
         </div>
 
         <div className="mk-f">Where should it show?<Chips label="Placements" options={Object.entries(PLACE)} value={f.placements} onChange={(v) => setF((x) => ({ ...x, placements: v }))} /></div>
