@@ -9,6 +9,7 @@ import logo from '../assets/elite-scholars-logo.png';
 export default function SalesPortal() {
   const [token, setToken] = useState(() => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } });
   const [form, setForm] = useState({ email: '', password: '' });
+  const [reg, setReg] = useState({ name: '', phone: '', email: '', password: '' });
   const [d, setD] = useState(null);
   const [tab, setTab] = useState('overview');
   const [busy, setBusy] = useState(false);
@@ -37,29 +38,47 @@ export default function SalesPortal() {
     return r;
   };
 
+  const enter = (tk) => { try { localStorage.setItem(TOKEN_KEY, tk); } catch { /* ignore */ } setToken(tk); load(tk); };
   const login = async (e) => {
     e.preventDefault(); setBusy(true); setErr('');
     const r = await api('partner/login', { body: { email: form.email, password: form.password } });
     setBusy(false);
     if (!r.success || !r.token) { setErr(r.error || 'Could not sign in.'); return; }
-    try { localStorage.setItem(TOKEN_KEY, r.token); } catch { /* ignore */ }
-    setToken(r.token); load(r.token);
+    enter(r.token);
+  };
+  const signup = async (e) => {
+    e.preventDefault(); setBusy(true); setErr('');
+    const r = await api('sales/signup', { body: reg });
+    setBusy(false);
+    if (!r.success || !r.token) { setErr(r.error || 'Could not create your account.'); return; }
+    enter(r.token);
   };
 
   if (!token) {
     return (
       <div className="sp-login">
-        <form className="sp-loginbox" onSubmit={login}>
+        <div className="sp-loginbox" style={{ maxWidth: 440 }}>
           <a href="/" className="sp-brand"><img src={logo} alt="" width="34" height="34" />EliteScholars</a>
           <span className="sp-pill">Sales specialist portal</span>
-          <h1>Sign in</h1>
-          <p>Use the same email and password as your partner account.</p>
-          <input type="email" required placeholder="Email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          <input type="password" required placeholder="Password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          {err && <div className="sp-err">{err}</div>}
-          <button type="submit" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
-          <small>Your portal is switched on by the team after your application is accepted. <a href="/partner">Partner programme</a></small>
-        </form>
+          <form onSubmit={signup} style={{ display: 'grid', gap: 10 }}>
+            <h1>Create your account</h1>
+            <p>Join the sales team. You get your own portal, your partner link and 30% recurring commission on every school, centre and student you bring. One account, one login.</p>
+            <input required placeholder="Full name" autoComplete="name" value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} />
+            <input type="tel" required placeholder="Phone number" autoComplete="tel" inputMode="tel" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} />
+            <input type="email" required placeholder="Email" autoComplete="email" value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} />
+            <input type="password" required minLength={8} placeholder="Password (at least 8 characters)" autoComplete="new-password" value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} />
+            <button type="submit" disabled={busy}>{busy ? 'Please wait...' : 'Sign up'}</button>
+            <small>After signing up, our team switches your portal on and emails you.</small>
+          </form>
+          <hr style={{ border: 0, borderTop: '1px solid rgba(148,163,184,.25)', margin: '18px 0 14px' }} />
+          <form onSubmit={login} style={{ display: 'grid', gap: 10 }}>
+            <h2 style={{ margin: 0, fontSize: 18 }}>Already have an account? Sign in</h2>
+            <input type="email" required placeholder="Email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <input type="password" required placeholder="Password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <button type="submit" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
+          </form>
+          {err && <div className="sp-err" role="alert" style={{ marginTop: 12 }}>{err}</div>}
+        </div>
       </div>
     );
   }
@@ -67,7 +86,7 @@ export default function SalesPortal() {
     return (
       <div className="sp-login"><div className="sp-loginbox">
         <a href="/" className="sp-brand"><img src={logo} alt="" width="34" height="34" />EliteScholars</a>
-        <h1>Not active yet</h1><p>{blocked}</p>
+        <h1>{/paused/i.test(blocked) ? 'Portal paused' : 'You are signed up'}</h1><p>{blocked}</p>
         <button type="button" onClick={() => { setBlocked(''); out(''); }}>Sign out</button>
       </div></div>
     );
