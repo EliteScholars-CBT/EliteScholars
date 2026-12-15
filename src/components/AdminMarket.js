@@ -1,7 +1,7 @@
 // Admin → Marketplace: review queue, merchants, listings, orders, payouts, reviews, activity. Commission is kept per order.
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { TrendChart } from './AdminCharts';
-import { Ic, naira, dt, dtt, Stars } from '../utils/mkui';
+import { naira, dt, dtt, Stars } from '../utils/mkui';
 import '../styles/merchant.css';
 import AdminMerchantAds from './AdminMerchantAds';
 import AdminSales from './AdminSales';
