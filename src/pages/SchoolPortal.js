@@ -388,7 +388,7 @@ function useReport(sid, range, classId) {
 /* ── student report card ── */
 function StudentReport({ sid, email, school, logo, onClose }) {
   const [d, setD] = useState(null);
-  const [range, setRange] = useState('month');
+  const [range, setRange] = useState('today');
   useEffect(() => { setD(null); api('student-report', { school_id: sid, email, range }).then(setD); }, [sid, email, range]);
   return (
     <div className="spt-modal" onClick={(e) => e.target === e.currentTarget && onClose()}>
@@ -423,7 +423,7 @@ function StudentReport({ sid, email, school, logo, onClose }) {
 
 /* ── reports ── */
 function Reports({ sid, school, logo, classes }) {
-  const [range, setRange] = useState('month');
+  const [range, setRange] = useState('today');
   const [classId, setClassId] = useState('');
   const [sort, setSort] = useState({ k: 'name', dir: 1 });
   const [view, setView] = useState('');
@@ -479,7 +479,7 @@ function Reports({ sid, school, logo, classes }) {
 
 /* ── overview with charts ── */
 function OverviewCharts({ sid, setTab }) {
-  const [range, setRange] = useState('month');
+  const [range, setRange] = useState('today');
   const d = useReport(sid, range, '');
   const [asg, setAsg] = useState(null);
   useEffect(() => { api('assignments', { school_id: sid }).then((r) => setAsg(r.success ? r.assignments : [])); }, [sid]);
