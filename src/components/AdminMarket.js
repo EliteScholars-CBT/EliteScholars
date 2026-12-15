@@ -4,7 +4,7 @@ import { TrendChart } from './AdminCharts';
 import { naira, dt, dtt, Stars } from '../utils/mkui';
 import '../styles/merchant.css';
 import AdminMerchantAds from './AdminMerchantAds';
-import AdminSales from './AdminSales';
+import AdminSalesTeam from './AdminSalesTeam';
 
 const LST = { draft: ['Draft', ''], pending: ['In review', 'warn'], approved: ['Live', 'ok'], rejected: ['Rejected', 'bad'], paused: ['Paused', 'blue'] };
 
@@ -106,7 +106,7 @@ export default function AdminMarket(props) {
       </div>
       {sec === 'market' && <MarketMain {...props} />}
       {sec === 'ads' && <AdminMerchantAds {...props} />}
-      {sec === 'sales' && <AdminSales {...props} />}
+      {sec === 'sales' && <AdminSalesTeam {...props} />}
     </div>
   );
 }
