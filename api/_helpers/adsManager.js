@@ -1,6 +1,6 @@
 // Merchant ads (Ads Manager): shared rules for the merchant, public and admin routes.
 // An ad is paid for by the merchant's earnings balance when the admin approves it (price per day is set in
-// settings key "ad_manager"; it starts at 0 as a launch offer). Approved ads run from approval for `days` days.
+// settings key "ad_manager"; default N300 a day, the admin can change it). Approved ads run from approval for `days` days.
 import { getSupabase } from "./supabase.js";
 import { BUCKET, CATEGORIES } from "./market.js";
 
@@ -11,14 +11,14 @@ export const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, 
 export const CATEGORY_TAGS = CATEGORIES.map((c) => `shop:${slug(c)}`);
 export const INTEREST_TAGS = [...SUBJECT_TAGS.map((s) => `subject:${slug(s)}`), ...CATEGORY_TAGS];
 
-export const DEFAULT_AD_SETTINGS = { enabled: true, ratePerDay: 0, maxDays: 30, minDays: 1 };
+export const DEFAULT_AD_SETTINGS = { enabled: true, ratePerDay: 300, maxDays: 90, minDays: 1 };
 
 export async function getAdSettings(sb = getSupabase()) {
   try {
     const { data } = await sb.from("settings").select("value").eq("key", "ad_manager").maybeSingle();
     const v = (data && data.value) || {};
     const n = (x, d, lo, hi) => { const k = Math.floor(Number(x)); return Number.isFinite(k) ? Math.min(hi, Math.max(lo, k)) : d; };
-    return { enabled: v.enabled !== false, ratePerDay: n(v.ratePerDay, 0, 0, 1000000), maxDays: n(v.maxDays, 30, 1, 365), minDays: 1 };
+    return { enabled: v.enabled !== false, ratePerDay: n(v.ratePerDay, 300, 0, 1000000), maxDays: n(v.maxDays, 90, 1, 365), minDays: 1 };
   } catch { return { ...DEFAULT_AD_SETTINGS }; }
 }
 
