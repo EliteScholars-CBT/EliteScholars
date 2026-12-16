@@ -4,12 +4,14 @@ import { Airtime, Board, Settings } from '../components/SalesTabs2';
 import { Ico, TOKEN_KEY, api } from '../components/salesShared';
 import '../styles/admin.css';
 import '../styles/sales.css';
+import '../styles/sales-auth.css';
 import logo from '../assets/elite-scholars-logo.png';
 
 export default function SalesPortal() {
   const [token, setToken] = useState(() => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } });
   const [form, setForm] = useState({ email: '', password: '' });
   const [reg, setReg] = useState({ name: '', phone: '', email: '', password: '' });
+  const [mode, setMode] = useState('signup');
   const [d, setD] = useState(null);
   const [tab, setTab] = useState('overview');
   const [busy, setBusy] = useState(false);
@@ -55,43 +57,70 @@ export default function SalesPortal() {
   };
 
   if (!token) {
+    const isUp = mode === 'signup';
+    const pick = (m) => { setMode(m); setErr(''); };
+    const tick = <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i>;
     return (
-      <div className="sp-login">
-        <div className="sp-loginbox" style={{ maxWidth: 440 }}>
-          <a href="/" className="sp-brand"><img src={logo} alt="" width="34" height="34" />EliteScholars</a>
-          <span className="sp-pill">Sales specialist portal</span>
-          <form onSubmit={signup} style={{ display: 'grid', gap: 10 }}>
-            <h1>Create your account</h1>
-            <p>Join the sales team. You get your own portal, your partner link and 30% recurring commission on every school, centre and student you bring. One account, one login.</p>
-            <input required placeholder="Full name" autoComplete="name" value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} />
-            <input type="tel" required placeholder="Phone number" autoComplete="tel" inputMode="tel" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} />
-            <input type="email" required placeholder="Email" autoComplete="email" value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} />
-            <input type="password" required minLength={8} placeholder="Password (at least 8 characters)" autoComplete="new-password" value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} />
-            <button type="submit" disabled={busy}>{busy ? 'Please wait...' : 'Sign up'}</button>
-            <small>After signing up, our team switches your portal on and emails you.</small>
-          </form>
-          <hr style={{ border: 0, borderTop: '1px solid rgba(148,163,184,.25)', margin: '18px 0 14px' }} />
-          <form onSubmit={login} style={{ display: 'grid', gap: 10 }}>
-            <h2 style={{ margin: 0, fontSize: 18 }}>Already have an account? Sign in</h2>
-            <input type="email" required placeholder="Email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-            <input type="password" required placeholder="Password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-            <button type="submit" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
-          </form>
-          {err && <div className="sp-err" role="alert" style={{ marginTop: 12 }}>{err}</div>}
+      <div className="sa">
+        <div className="sa-shell">
+          <div className="sa-pitch">
+            <a href="/" className="sa-brand"><img src={logo} alt="" width="36" height="36" />EliteScholars</a>
+            <h1>Earn <b>30% recurring</b> bringing schools and students to EliteScholars</h1>
+            <p>Join the sales team. You get your own portal, your own partner link and a simple way to track every school you talk to.</p>
+            <ul className="sa-points">
+              <li>{tick}30% commission on every school, centre and student you bring, every time they renew</li>
+              <li>{tick}Your own partner link that tracks who you refer</li>
+              <li>{tick}A school list, conversation log and daily call plan in one place</li>
+              <li>{tick}One account for the sales portal and your partner earnings</li>
+            </ul>
+          </div>
+          <div className="sa-card">
+            <div className="sa-tabs" role="tablist" aria-label="Sign up or sign in">
+              <button type="button" role="tab" aria-selected={isUp} onClick={() => pick('signup')}>Sign up</button>
+              <button type="button" role="tab" aria-selected={!isUp} onClick={() => pick('signin')}>Sign in</button>
+            </div>
+            {err && <div className="sa-err" role="alert">{err}</div>}
+            {isUp ? (
+              <form className="sa-form" onSubmit={signup}>
+                <h2>Create your account</h2>
+                <p>It takes a minute. Our team switches your portal on after you sign up.</p>
+                <label>Full name<input required placeholder="Your full name" autoComplete="name" value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} /></label>
+                <div className="sa-row">
+                  <label>Phone<input type="tel" required placeholder="0801 234 5678" autoComplete="tel" inputMode="tel" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} /></label>
+                  <label>Email<input type="email" required placeholder="you@example.com" autoComplete="email" value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} /></label>
+                </div>
+                <label>Password<input type="password" required minLength={8} placeholder="At least 8 characters" autoComplete="new-password" value={reg.password} onChange={(e) => setReg({ ...reg, password: e.target.value })} /></label>
+                <button type="submit" className="sa-go" disabled={busy}>{busy ? 'Please wait...' : 'Create account'}</button>
+                <p className="sa-note">Already have an account? <button type="button" className="sa-swap" onClick={() => pick('signin')}>Sign in</button></p>
+              </form>
+            ) : (
+              <form className="sa-form" onSubmit={login}>
+                <h2>Welcome back</h2>
+                <p>Sign in with the email and password you signed up with.</p>
+                <label>Email<input type="email" required placeholder="you@example.com" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+                <label>Password<input type="password" required placeholder="Your password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
+                <button type="submit" className="sa-go" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
+                <p className="sa-note">New here? <button type="button" className="sa-swap" onClick={() => pick('signup')}>Create an account</button></p>
+              </form>
+            )}
+          </div>
         </div>
       </div>
     );
   }
   if (blocked) {
     return (
-      <div className="sp-login"><div className="sp-loginbox">
-        <a href="/" className="sp-brand"><img src={logo} alt="" width="34" height="34" />EliteScholars</a>
-        <h1>{/paused/i.test(blocked) ? 'Portal paused' : 'You are signed up'}</h1><p>{blocked}</p>
-        <button type="button" onClick={() => { setBlocked(''); out(''); }}>Sign out</button>
-      </div></div>
+      <div className="sa">
+        <div className="sa-card sa-solo" style={{ maxWidth: 460 }}>
+          <a href="/" className="sa-brand" style={{ justifySelf: 'center' }}><img src={logo} alt="" width="36" height="36" />EliteScholars</a>
+          <h1>{/paused/i.test(blocked) ? 'Portal paused' : 'You are signed up'}</h1>
+          <p>{blocked}</p>
+          <button type="button" className="sa-go" onClick={() => { setBlocked(''); out(''); }}>Sign out</button>
+        </div>
+      </div>
     );
   }
-  if (!d) return <div className="sp-login"><div className="sp-loginbox"><p>Loading your portal...</p></div></div>;
+  if (!d) return <div className="sa"><div className="sa-card sa-solo" style={{ maxWidth: 360 }}><p>Loading your portal...</p></div></div>;
 
   const { stats, specialist, partner, leads, calls, slots, airtime, events, links, partnerBoard, options } = d;
   const leadName = Object.fromEntries(leads.map((l) => [l.id, l.school_name]));
