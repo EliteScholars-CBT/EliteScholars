@@ -20,6 +20,7 @@ export default function BookReader() {
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const [state, setState] = useState('loading'); // loading | auth | error | ready
+  const [errInfo, setErrInfo] = useState('');
   const [books, setBooks] = useState([]);
   const [partId, setPartId] = useState('');
   const [chIdx, setChIdx] = useState(0);
@@ -42,10 +43,10 @@ export default function BookReader() {
     api('library/list').then(({ status, j }) => {
       if (off) return;
       if (status === 401) { setState('auth'); return; }
-      if (!j || !j.success) { setState('error'); return; }
+      if (!j || !j.success) { setErrInfo(`${status}${j && (j.detail || j.error) ? ': ' + (j.detail || j.error) : ''}`); setState('error'); return; }
       setBooks(j.books || []);
       setState('ready');
-    }).catch(() => { if (!off) setState('error'); });
+    }).catch((e) => { if (!off) { setErrInfo(String((e && e.message) || 'network')); setState('error'); } });
     return () => { off = true; };
   }, []);
 
@@ -129,7 +130,7 @@ export default function BookReader() {
 
   if (state === 'loading') return shell(<div className="bkr-state"><div>Opening your library…</div></div>);
   if (state === 'auth') return shell(<div className="bkr-state"><h2 style={{ margin: 0, fontFamily: 'Georgia,serif' }}>Sign in to read your books</h2><div style={{ opacity: 0.75, maxWidth: 360 }}>Use the same account you bought with. Your books are tied to it.</div><button type="button" onClick={signIn}>Sign in</button></div>);
-  if (state === 'error') return shell(<div className="bkr-state"><div>We could not open your library. Check your connection.</div><button type="button" onClick={() => window.location.reload()}>Try again</button></div>);
+  if (state === 'error') return shell(<div className="bkr-state"><div>We could not open your library. Check your connection.</div>{errInfo ? <div style={{ fontSize: 12, opacity: 0.6, marginTop: 6 }}>{errInfo}</div> : null}<button type="button" onClick={() => window.location.reload()}>Try again</button></div>);
 
   // ── library (no book chosen, or not owned) ──
   if (!book) {
