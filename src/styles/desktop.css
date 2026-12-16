@@ -170,3 +170,13 @@
   }
   body.has-side-nav .learn-page .learn-content-html { max-width: 100%; }
 }
+
+/* Sidebar footer: theme switch and sign out (desktop sidebar only) */
+.side-foot { display: none; }
+@media (min-width: 1100px) {
+  body.has-side-nav .side-foot { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border-color, rgba(124,58,237,.14)); }
+  body.has-side-nav .side-foot-btn { color: var(--text-secondary, #6b5b95); cursor: pointer; background: transparent; border: 0; font: inherit; }
+  body.has-side-nav .side-foot-btn:hover { background: rgba(124, 58, 237, 0.08); }
+  /* Game mode's fixed top strip must not cover the sidebar */
+  body.has-side-nav .game-topstrip { left: var(--side-w) !important; }
+}
