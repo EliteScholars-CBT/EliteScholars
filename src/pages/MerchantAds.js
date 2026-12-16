@@ -1,13 +1,13 @@
-// /merchants/ads: merchant Ads manager. Create ads, target students, send for review, track results.
+// /merchants/ads: merchant Ads manager. Create marketplace ads, send for review, track results.
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chart, ThemeSwitch } from '../components/MerchantExtras';
-import AdEditor, { acall, PLACE, EXAM_LABEL, tagLabel } from '../components/AdEditor';
+import AdEditor, { acall, PLACE } from '../components/AdEditor';
 import { Ic, naira, dt, getToken, setToken, useToast } from '../utils/mkui';
 import '../styles/merchant.css';
 
 const CLS = { draft: '', pending: 'warn', approved: 'ok', rejected: 'bad', paused: 'blue', ended: '' };
-const BLANK = { id: '', listingId: '', name: '', title: '', body: '', cta: 'Open', link: '', imageRaw: '', days: 7, placements: ['learn', 'market'], targeting: { exams: [], interests: [] } };
+const BLANK = { id: '', listingId: '', name: '', title: '', body: '', cta: 'Open', link: '', imageRaw: '', days: 7, placements: ['market'], targeting: { exams: [], interests: [] } };
 const lagos = (off = 0) => new Date(Date.now() + 3600000 - off * 86400000).toISOString().slice(0, 10);
 
 function series(ad) {
@@ -21,7 +21,6 @@ function AdCard({ ad, onEdit, act }) {
   const [open, setOpen] = useState(false);
   const s = useMemo(() => series(ad), [ad]);
   const editable = ['draft', 'rejected', 'paused'].includes(ad.status);
-  const tg = ad.targeting || {};
   return (
     <div className="mk-panel" style={{ display: 'grid', gap: 10 }}>
       <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
@@ -33,8 +32,6 @@ function AdCard({ ad, onEdit, act }) {
           <div style={{ color: 'var(--mute)', fontSize: 12.5, marginTop: 6 }}>
             {ad.days} day{ad.days === 1 ? '' : 's'} · {ad.cost > 0 ? naira(ad.cost) : 'Free launch offer'}
             {ad.startsAt && ad.endsAt ? ` · ${dt(ad.startsAt)} to ${dt(ad.endsAt)}` : ''}
-            {' · '}{(tg.exams || []).length ? (tg.exams || []).map((e) => EXAM_LABEL[e] || e).join(', ') : 'All exams'}
-            {(tg.interests || []).length ? ` · ${(tg.interests || []).slice(0, 3).map(tagLabel).join(', ')}${tg.interests.length > 3 ? ` +${tg.interests.length - 3}` : ''}` : ''}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 18, textAlign: 'right' }}>
@@ -106,7 +103,7 @@ export default function MerchantAds() {
         </aside>
         <main className="mkd-main">
           <div className="mka-top"><ThemeSwitch theme={theme} onToggle={flip} /></div>
-          <div className="mkd-h"><div><h1>Ads manager</h1><p>Put your listings in front of the students most likely to want them. Ads show as Sponsored in Learn mode and at the top of the marketplace.</p></div><button type="button" className="mk-btn" disabled={!m.active} onClick={() => setForm({ ...BLANK, targeting: { exams: [], interests: [] }, placements: [...BLANK.placements] })}><Ic n="plus" />New ad</button></div>
+          <div className="mkd-h"><div><h1>Ads manager</h1><p>Promote a listing in the marketplace. Your ad shows as Sponsored at the top of the marketplace for as many days as you choose.</p></div><button type="button" className="mk-btn" disabled={!m.active} onClick={() => setForm({ ...BLANK, targeting: { exams: [], interests: [] }, placements: [...BLANK.placements] })}><Ic n="plus" />New ad</button></div>
           {!settings.enabled && <div className="mk-note bad" style={{ marginBottom: 12 }}>Ads are paused platform-wide right now. Your ads will show again when they are switched back on.</div>}
           {!m.active && <div className="mk-err">Your merchant account needs to be active to run ads.</div>}
           <div className="mk-kpis">
@@ -117,8 +114,8 @@ export default function MerchantAds() {
             <div className="mk-kpi"><small>Spent on ads</small><strong>{naira(b.spent)}</strong><span>{b.held > 0 ? `${naira(b.held)} held for pending ads` : 'Nothing held'}</span></div>
           </div>
           <div className="mk-filter">{[['all', 'All'], ['approved', 'Live'], ['pending', 'In review'], ['draft', 'Drafts'], ['rejected', 'Needs changes'], ['paused', 'Paused'], ['ended', 'Finished']].map(([k, v]) => <button key={k} type="button" className={f === k ? 'on' : ''} onClick={() => setF(k)}>{v} ({k === 'all' ? ads.length : ads.filter((x) => x.status === k).length})</button>)}</div>
-          {list.length ? <div style={{ display: 'grid', gap: 14 }}>{list.map((a) => <AdCard key={a.id} ad={a} onEdit={(x) => setForm({ ...BLANK, ...x, listingId: x.listingId || '', link: x.link || '', targeting: { exams: (x.targeting || {}).exams || [], interests: (x.targeting || {}).interests || [] } })} act={act} />)}</div>
-            : <div className="mk-empty">{ads.length ? 'Nothing here.' : 'You have no ads yet. Create one to reach students who are studying your subject.'}</div>}
+          {list.length ? <div style={{ display: 'grid', gap: 14 }}>{list.map((a) => <AdCard key={a.id} ad={a} onEdit={(x) => setForm({ ...BLANK, ...x, listingId: x.listingId || '', link: x.link || '', placements: ['market'], targeting: { exams: [], interests: [] } })} act={act} />)}</div>
+            : <div className="mk-empty">{ads.length ? 'Nothing here.' : 'You have no ads yet. Create one to put a listing at the top of the marketplace.'}</div>}
         </main>
       </div>
       {form && <AdEditor initial={form} meta={meta} token={token} onClose={() => setForm(null)} onSaved={load} toast={toast} />}

@@ -1,4 +1,4 @@
-// Ad editor for the merchant Ads manager: creative, placements, targeting, cost preview.
+// Ad editor for the merchant Ads manager: creative, duration and cost preview. Ads run in the marketplace only.
 import React, { useState } from 'react';
 import { Ic, naira } from '../utils/mkui';
 
@@ -11,15 +11,7 @@ export async function acall(op, { method = 'GET', body, token } = {}) {
   } catch { return { status: 0, success: false, error: 'Network problem. Check your connection and try again.' }; }
 }
 
-export const PLACE = { learn: 'Learn mode', market: 'Marketplace', results: 'Exam results' };
-export const EXAM_LABEL = { jamb: 'JAMB', waec: 'WAEC', neco: 'NECO', gst: 'GST', postutme: 'Post-UTME' };
-export const tagLabel = (t) => { const [k, v] = String(t).split(':'); const x = (v || '').replace(/-/g, ' '); return `${k === 'shop' ? 'Shop: ' : ''}${x.charAt(0).toUpperCase()}${x.slice(1)}`; };
-
-const toggle = (arr, v) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
-
-function Chips({ options, value, onChange, label }) {
-  return <div className="mk-filter" role="group" aria-label={label} style={{ flexWrap: 'wrap' }}>{options.map(([k, v]) => <button key={k} type="button" aria-pressed={value.includes(k)} className={value.includes(k) ? 'on' : ''} onClick={() => onChange(toggle(value, k))}>{v}</button>)}</div>;
-}
+export const PLACE = { market: 'Marketplace' };
 
 export default function AdEditor({ initial, meta, token, onClose, onSaved, toast }) {
   const [f, setF] = useState(initial);
@@ -29,15 +21,11 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
   const { settings } = meta;
   const listing = meta.listings.find((l) => l.id === f.listingId);
   const cost = settings.ratePerDay * (Number(f.days) || 0);
-  const subjects = meta.interests.filter((t) => t.startsWith('subject:'));
-  const shops = meta.interests.filter((t) => t.startsWith('shop:'));
-  const tg = f.targeting || { exams: [], interests: [] };
-  const setTg = (k, v) => setF((x) => ({ ...x, targeting: { ...(x.targeting || { exams: [], interests: [] }), [k]: v } }));
   const canSubmit = !f.id || ['draft', 'rejected'].includes(initial.status);
 
   async function save(submit) {
     setErr(''); setBusy(true);
-    const body = { id: f.id || undefined, listingId: f.listingId || undefined, name: f.name, title: f.title, body: f.body, cta: f.cta, link: f.link, imageRaw: f.listingId ? undefined : f.imageRaw, days: Number(f.days) || 7, placements: f.placements, targeting: { exams: tg.exams || [], interests: tg.interests || [] } };
+    const body = { id: f.id || undefined, listingId: f.listingId || undefined, name: f.name, title: f.title, body: f.body, cta: f.cta, link: f.link, imageRaw: f.listingId ? undefined : f.imageRaw, days: Number(f.days) || 7, placements: ['market'], targeting: { exams: [], interests: [] } };
     const r = await acall('save', { method: 'POST', token, body });
     if (!r.success) { setBusy(false); setErr(r.error || 'Could not save the ad.'); return; }
     if (submit) {
@@ -53,7 +41,7 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
     <div className="mk-modal" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="mk-sheet" style={{ maxWidth: 640 }} role="dialog" aria-modal="true" aria-label="Ad editor">
         <h2>{f.id ? 'Edit ad' : 'New ad'}</h2>
-        <p style={{ color: 'var(--sub)', fontSize: 13.5, marginTop: 0 }}>Our team reviews every ad before it shows. Keep it honest and specific to students.</p>
+        <p style={{ color: 'var(--sub)', fontSize: 13.5, marginTop: 0 }}>Our team reviews every ad before it shows. Keep it honest and clear about what you are selling.</p>
         {initial.status === 'rejected' && initial.reviewNote && <div className="mk-note" style={{ marginBottom: 12 }}><b>What to fix:</b> {initial.reviewNote}</div>}
         {err && <div className="mk-err" role="alert">{err}</div>}
 
@@ -63,9 +51,9 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
           </select></label>
         {!f.listingId && <label className="mk-f">Link <small>Where people go when they tap the ad. Must start with https://</small><input value={f.link} onChange={set('link')} placeholder="https://" /></label>}
         {!f.listingId && <label className="mk-f">Image link <small>Optional. A clear https image.</small><input value={f.imageRaw} onChange={set('imageRaw')} placeholder="https://" /></label>}
-        {listing && <div className="mk-note" style={{ marginBottom: 12 }}>Students who tap this ad open your listing, and your cover image is used.</div>}
+        {listing && <div className="mk-note" style={{ marginBottom: 12 }}>Shoppers who tap this ad open your listing, and your cover image is used.</div>}
 
-        <label className="mk-f">Headline <small>{(f.title || '').length}/60</small><input value={f.title} onChange={set('title')} maxLength={60} placeholder="e.g. JAMB Physics past questions, solved" /></label>
+        <label className="mk-f">Headline <small>{(f.title || '').length}/60</small><input value={f.title} onChange={set('title')} maxLength={60} placeholder="e.g. Handmade school bags, delivered in Lagos" /></label>
         <label className="mk-f">Short text <small>{(f.body || '').length}/160</small><textarea value={f.body} onChange={set('body')} maxLength={160} style={{ minHeight: 64 }} /></label>
         <div className="mk-row2">
           <label className="mk-f">Button text <small>{(f.cta || '').length}/24</small><input value={f.cta} onChange={set('cta')} maxLength={24} placeholder="Open" /></label>
@@ -75,10 +63,7 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
           <input type="number" min="1" max={settings.maxDays} value={f.days} onChange={set('days')} placeholder="Or type your own number of days" />
         </div>
 
-        <div className="mk-f">Where should it show?<Chips label="Placements" options={Object.entries(PLACE)} value={f.placements} onChange={(v) => setF((x) => ({ ...x, placements: v }))} /></div>
-        <div className="mk-f">Which exams? <small>Leave empty to show to everyone</small><Chips label="Exams" options={meta.exams.map((e) => [e, EXAM_LABEL[e] || e])} value={tg.exams || []} onChange={(v) => setTg('exams', v)} /></div>
-        <div className="mk-f">Student interests: subjects <small>Based on what they study in Learn mode</small><Chips label="Subjects" options={subjects.map((t) => [t, tagLabel(t)])} value={tg.interests || []} onChange={(v) => setTg('interests', v)} /></div>
-        <div className="mk-f">Student interests: what they shop for<Chips label="Shop interests" options={shops.map((t) => [t, tagLabel(t)])} value={tg.interests || []} onChange={(v) => setTg('interests', v)} /></div>
+        <div className="mk-note" style={{ marginBottom: 12 }}>Your ad shows as Sponsored at the top of the marketplace, where shoppers are already browsing.</div>
 
         <div className="mk-note" style={{ marginBottom: 12 }}><Ic n="cash" size={15} /> {settings.ratePerDay > 0 ? <>Cost: <b>{naira(cost)}</b> ({naira(settings.ratePerDay)} a day for {Number(f.days) || 0} days), taken from your earnings when the ad is approved.</> : <><b>Free during our launch offer.</b> No charge for this ad.</>}</div>
 
