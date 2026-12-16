@@ -45,6 +45,7 @@ export default async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") return sendMethodNotAllowed(res);
   noStore(res);
   const op = String(req.query?.op || req.query?.route || "").replace(/^library\//, "");
+  let who = "";
 
   try {
     if (op === "sample") {
@@ -62,6 +63,7 @@ export default async function handler(req, res) {
 
     const email = await requireUser(req, res);
     if (!email) return;
+    who = email;
     if (!(await rateLimitOk(req, res, "library", 240, 3600, email))) return;
 
     if (op === "list") {
@@ -96,6 +98,7 @@ export default async function handler(req, res) {
     return sendErr(res, "Unknown request.", 404);
   } catch (e) {
     console.error("[library]", e?.message);
-    return sendErr(res, "Could not load the library. Try again.", 500);
+    // the site owner also gets the technical reason, so a failure can be fixed instead of guessed at
+    return res.status(500).json({ success: false, error: "Could not load the library. Try again.", ...(who.toLowerCase() === OWNER ? { detail: String(e?.message || e).slice(0, 300) } : {}) });
   }
 }
