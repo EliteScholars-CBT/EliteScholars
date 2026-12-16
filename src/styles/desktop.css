@@ -141,3 +141,32 @@
     padding-right: max(48px, calc((100% - 1240px) / 2)) !important;
   }
 }
+
+/* ============================================================================
+   LEARN MODE keeps the sidebar on desktop and fills the space beside it.
+   On phones and tablets the Learn screen stays full-screen with no bottom bar.
+   ============================================================================ */
+@media (max-width: 1099px) {
+  .bottom-nav.bn-desktop-only { display: none !important; }
+}
+@media (min-width: 1100px) {
+  body.has-side-nav .learn-page { height: 100dvh !important; max-height: 100dvh !important; }
+  body.has-side-nav .learn-page .learn-header {
+    padding-top: 22px !important;
+    padding-left: max(32px, calc((100% - 960px) / 2)) !important;
+    padding-right: max(32px, calc((100% - 960px) / 2)) !important;
+  }
+  body.has-side-nav .learn-page .scroll.learn-body,
+  body.has-side-nav .learn-page .scroll.learn-quiz-overlay {
+    padding-left: max(32px, calc((100% - 960px) / 2)) !important;
+    padding-right: max(32px, calc((100% - 960px) / 2)) !important;
+    padding-bottom: 48px !important;
+  }
+  body.has-side-nav .learn-page .learn-topic-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 14px;
+    align-items: stretch;
+  }
+  body.has-side-nav .learn-page .learn-content-html { max-width: 100%; }
+}

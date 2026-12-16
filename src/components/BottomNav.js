@@ -6,10 +6,11 @@ import Icon from './Icon';
 
 // ============================================================================
 // BottomNav — 5 tabs: Study, Challenges, Leaderboard, Shop, Me
-// Persistent during subject selection; hidden in quiz/learn/result screens
+// Persistent during subject selection; hidden in quiz/result screens.
+// In Learn mode it is shown on desktop only (as the left sidebar): desktopOnly.
 // ============================================================================
 
-export default function BottomNav({ currentScreen, onNavigate, userEmail }) {
+export default function BottomNav({ currentScreen, onNavigate, userEmail, desktopOnly = false }) {
   const navItems = [
     { id: 'subjects', label: 'Study', icon: 'layers', activeIcon: 'bookOpen' },
     { id: 'challenges', label: 'Challenges', icon: 'swords', activeIcon: 'swords' },
@@ -35,7 +36,7 @@ export default function BottomNav({ currentScreen, onNavigate, userEmail }) {
   }, []);
 
   return (
-    <div className="bottom-nav" role="navigation" aria-label="Main navigation">
+    <div className={`bottom-nav${desktopOnly ? ' bn-desktop-only' : ''}`} role="navigation" aria-label="Main navigation">
       <div className="side-brand"><img src={logo} alt="" /><span>Elite<b>Scholars</b></span></div>
       {navItems.map((item) => {
         const isActive =
