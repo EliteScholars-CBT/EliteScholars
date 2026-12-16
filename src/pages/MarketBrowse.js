@@ -42,7 +42,6 @@ export default function MarketBrowse() {
       <div className="mkx-float f2"><MkIcon n="fashion" /><span>Fashion</span></div>
       <div className="mkx-float f3"><MkIcon n="creative" /><span>Design</span></div>
       <div className="mkx-float f4"><MkIcon n="tech" /><span>Gadgets</span></div>
-      <span className="mk-pill rise">Elite Scholars Marketplace</span>
       <h1 className="rise d1">Buy and sell what <em>students need</em></h1>
       <p className="rise d2">Clothes, gadgets, CV writing, designs, study materials and more. Every seller and every listing is checked by Elite Scholars.</p>
       <form className="mkx-search rise d3" onSubmit={(e) => { e.preventDefault(); jump(); }}>

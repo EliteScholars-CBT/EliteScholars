@@ -1,6 +1,7 @@
 // Merchant ads (Ads Manager): shared rules for the merchant, public and admin routes.
-// An ad is paid for by the merchant's earnings balance when the admin approves it (price per day is set in
-// settings key "ad_manager"; default N300 a day, the admin can change it). Approved ads run from approval for `days` days.
+// An ad is paid for by the merchant's earnings balance when the admin approves it. The price follows the number of views the
+// merchant picks (settings key "ad_manager", `cpm` = naira per 1,000 views; the admin can change it). An approved ad runs until it has
+// delivered those views or `days` days have passed, whichever comes first.
 import { getSupabase } from "./supabase.js";
 import { BUCKET, CATEGORIES } from "./market.js";
 
@@ -11,14 +12,15 @@ export const slug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, 
 export const CATEGORY_TAGS = CATEGORIES.map((c) => `shop:${slug(c)}`);
 export const INTEREST_TAGS = [...SUBJECT_TAGS.map((s) => `subject:${slug(s)}`), ...CATEGORY_TAGS];
 
-export const DEFAULT_AD_SETTINGS = { enabled: true, ratePerDay: 300, maxDays: 90, minDays: 1 };
+export const DEFAULT_AD_SETTINGS = { enabled: true, ratePerDay: 300, maxDays: 90, minDays: 1, cpm: 1500, minViews: 1000, maxViews: 200000 };
+export const viewsCost = (views, cpm) => Math.ceil((Number(views) || 0) / 1000) * (Number(cpm) || 0);
 
 export async function getAdSettings(sb = getSupabase()) {
   try {
     const { data } = await sb.from("settings").select("value").eq("key", "ad_manager").maybeSingle();
     const v = (data && data.value) || {};
     const n = (x, d, lo, hi) => { const k = Math.floor(Number(x)); return Number.isFinite(k) ? Math.min(hi, Math.max(lo, k)) : d; };
-    return { enabled: v.enabled !== false, ratePerDay: n(v.ratePerDay, 300, 0, 1000000), maxDays: n(v.maxDays, 90, 1, 365), minDays: 1 };
+    return { enabled: v.enabled !== false, ratePerDay: n(v.ratePerDay, 300, 0, 1000000), maxDays: n(v.maxDays, 90, 1, 365), minDays: 1, cpm: n(v.cpm, 1500, 0, 1000000), minViews: 1000, maxViews: 200000 };
   } catch { return { ...DEFAULT_AD_SETTINGS }; }
 }
 
@@ -45,7 +47,7 @@ export const cleanTargeting = (t) => {
   return { exams: [...new Set(exams)], interests: [...new Set(interests)].slice(0, 12) };
 };
 
-export const isLive = (a, now = Date.now()) => a.status === "approved" && a.starts_at && a.ends_at && new Date(a.starts_at).getTime() <= now && new Date(a.ends_at).getTime() > now;
+export const isLive = (a, now = Date.now()) => a.status === "approved" && a.starts_at && a.ends_at && new Date(a.starts_at).getTime() <= now && new Date(a.ends_at).getTime() > now && !(a.views_target && (a.impressions || 0) >= a.views_target);
 
 // How well an ad fits a viewer. null = does not fit at all. Broad ads (no targeting) always fit with a low score.
 export function fitScore(ad, viewer) {
@@ -84,7 +86,7 @@ export async function sponsoredListings(sb, query = {}) {
     const exam = String(query.exam || "").toLowerCase();
     const interests = String(query.interests || "").toLowerCase().split(",").map((s) => s.trim()).filter((s) => INTEREST_TAGS.includes(s)).slice(0, 30);
     const viewer = { exam: EXAMS.includes(exam) ? exam : "", interests };
-    const { data } = await sb.from("market_ads").select("id,listing_id,status,starts_at,ends_at,targeting,merchants(status)").eq("status", "approved").contains("placements", ["market"]).not("listing_id", "is", null).limit(100);
+    const { data } = await sb.from("market_ads").select("id,listing_id,status,starts_at,ends_at,targeting,impressions,views_target,merchants(status)").eq("status", "approved").contains("placements", ["market"]).not("listing_id", "is", null).limit(100);
     const seed = Math.floor(Date.now() / 600000);
     return (data || [])
       .filter((a) => isLive(a) && a.merchants && a.merchants.status === "active")
