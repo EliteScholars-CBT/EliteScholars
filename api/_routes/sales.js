@@ -1,4 +1,4 @@
-// Sales Specialist portal API: /api/data?route=sales/<op>   (signed in with the partner token; needs an activated portal)
+// Sales Specialist portal API: /api/data?route=sales/<op>   (signed in with the partner token; a pending portal can be viewed and its profile completed, the rest needs activation)
 //   me             everything the portal shows: profile, schools, calls, call plan, airtime, analytics, links
 //   lead-save      add or update one school (POST {id?, ...fields})
 //   lead-bulk      save many rows from the spreadsheet or a paste (POST {rows:[...]}); rows with an id update, others are added
@@ -31,7 +31,7 @@ export async function logSales(sb, specialistId, type, text, actor, leadId = nul
   try { await sb.from("sales_events").insert({ specialist_id: specialistId, lead_id: leadId, type, text: String(text).slice(0, 400), actor }); } catch { /* best effort */ }
 }
 
-// The partner who is signed in and whose sales portal is switched on.
+// The partner who is signed in and who has a sales portal: active, or pending (signed up, waiting for the team to switch it on).
 async function authed(req, res) {
   const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   const id = partnerIdFromToken(token);
@@ -41,7 +41,7 @@ async function authed(req, res) {
   if (!p || p.status === "suspended") { sendErr(res, "This account is not active.", 401); return null; }
   const { data: sp } = await sb.from("sales_specialists").select("*").eq("partner_id", id).maybeSingle();
   if (!sp) { sendErr(res, "Your sales portal has not been activated yet. We will email you the moment it is.", 403); return null; }
-  if (sp.status !== "active") { sendErr(res, "Your sales portal is paused. Please contact the team.", 403); return null; }
+  if (sp.status !== "active" && sp.status !== "pending") { sendErr(res, "Your sales portal is paused. Please contact the team.", 403); return null; }
   return { p, sp };
 }
 
@@ -120,6 +120,8 @@ export default async function handler(req, res) {
       return sendOk(res, await portalData(sp, p));
     }
     if (req.method !== "POST") return sendMethodNotAllowed(res);
+    // Signed up but not switched on yet: they can see the portal and complete their profile, nothing else.
+    if (sp.status === "pending" && op !== "profile") return sendErr(res, "Your portal is waiting for activation. Our team will switch it on and email you. Until then you can complete your profile in Settings.", 403);
     if (!(await checkRateLimit(`sales:${p.id}`, 400, 3600)).allowed) return sendErr(res, "Too many changes in a short time. Please wait a moment.", 429);
     const b = readBody(req);
 
