@@ -1,7 +1,7 @@
 // Sales portal sign-up: /api/data?route=sales/signup   (public)
 // One form creates the partner account (referral link, earnings) and queues the person for portal activation.
 // If the email already has a partner account, the same password lets them join the sales team with it.
-// Admin sees the queue in Marketplace > Sales team, and activating it sets 30% recurring commission.
+// The portal opens right away in a "pending" state; admin sees the queue in Marketplace > Sales team, and activating it sets 30% recurring commission.
 import { sendOk, sendErr, sendMethodNotAllowed, setCors, readBody } from "../_helpers/response.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 import { checkRateLimit } from "../_helpers/rateLimit.js";
@@ -47,6 +47,8 @@ export default async function handler(req, res) {
 
     const { data: sp } = await sb.from("sales_specialists").select("id,status").eq("partner_id", partner.id).maybeSingle();
     if (!sp) {
+      // The portal exists straight away in a waiting state: they can look around and complete their profile until the team activates it.
+      await sb.from("sales_specialists").insert({ partner_id: partner.id, status: "pending" });
       const { data: mark } = await sb.from("events").select("id").eq("type", "sales_signup").eq("payload->>partner_id", partner.id).limit(1);
       if (!mark || !mark.length) {
         await sb.from("events").insert({ type: "sales_signup", email, payload: { partner_id: partner.id, name, phone } });

@@ -28,6 +28,7 @@ export default function SalesPortal() {
     if (r.success) { setBlocked(''); setD(r); }
   }, [token, out]);
   useEffect(() => { document.title = 'Sales specialist portal | EliteScholars'; load(); }, [load]);
+  useEffect(() => { if (d && d.specialist && d.specialist.status === 'pending') setTab((t) => (t === 'overview' ? 'settings' : t)); }, [d && d.specialist && d.specialist.status]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(''), 3500); return () => clearTimeout(t); }, [msg]);
 
   const act = async (route, body, ok) => {
@@ -83,7 +84,7 @@ export default function SalesPortal() {
             {isUp ? (
               <form className="sa-form" onSubmit={signup}>
                 <h2>Create your account</h2>
-                <p>It takes a minute. Our team switches your portal on after you sign up.</p>
+                <p>It takes a minute. You can open your portal right away. Our team switches on the full tools after you sign up.</p>
                 <label>Full name<input required placeholder="Your full name" autoComplete="name" value={reg.name} onChange={(e) => setReg({ ...reg, name: e.target.value })} /></label>
                 <div className="sa-row">
                   <label>Phone<input type="tel" required placeholder="0801 234 5678" autoComplete="tel" inputMode="tel" value={reg.phone} onChange={(e) => setReg({ ...reg, phone: e.target.value })} /></label>
@@ -123,6 +124,7 @@ export default function SalesPortal() {
   if (!d) return <div className="sa"><div className="sa-card sa-solo" style={{ maxWidth: 360 }}><p>Loading your portal...</p></div></div>;
 
   const { stats, specialist, partner, leads, calls, slots, airtime, events, links, partnerBoard, options } = d;
+  const pending = specialist.status === 'pending';
   const leadName = Object.fromEntries(leads.map((l) => [l.id, l.school_name]));
   const pct = Math.min(100, Math.round((stats.callsToday / Math.max(1, stats.target)) * 100));
   const tabs = [['overview', 'Overview', 'home'], ['schools', 'Schools', 'school'], ['talks', 'Conversations', 'chat'], ['plan', 'Call plan', 'clock'], ['airtime', 'Airtime', 'phone'], ['board', 'Partner board', 'users'], ['settings', 'Settings', 'cog']];
@@ -149,6 +151,13 @@ export default function SalesPortal() {
         </div>
       </header>
 
+      {pending && (
+        <div className="sp-pending" role="status">
+          <b>Waiting for activation</b>
+          <span>Our team will switch your portal on and email you. Until then you can look around and complete your profile in Settings. Adding schools, logging conversations and airtime unlock once you are activated.</span>
+          <button type="button" onClick={() => setTab('settings')}>Complete your profile</button>
+        </div>
+      )}
       <nav className="sp-nav" aria-label="Portal sections">
         {tabs.map(([k, l, i]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Ico n={i} size={16} />{l}</button>)}
       </nav>

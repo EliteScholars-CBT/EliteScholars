@@ -17,9 +17,9 @@ export default async function handler(req, res) {
     if (!ids.length) return sendOk(res, { signups: [] });
     const [{ data: ps }, { data: sps }] = await Promise.all([
       sb.from("partners").select("id,full_name,email,phone,status").in("id", ids),
-      sb.from("sales_specialists").select("partner_id").in("partner_id", ids),
+      sb.from("sales_specialists").select("partner_id,status").in("partner_id", ids),
     ]);
-    const done = new Set((sps || []).map((x) => x.partner_id));
+    const done = new Set((sps || []).filter((x) => x.status !== "pending").map((x) => x.partner_id));
     const when = Object.fromEntries((ev || []).map((e) => [e.payload.partner_id, e.created_at]));
     const signups = (ps || []).filter((p) => !done.has(p.id) && p.status !== "suspended").map((p) => ({ partnerId: p.id, name: p.full_name, email: p.email, phone: p.phone || "", at: when[p.id] || null }));
     signups.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));

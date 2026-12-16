@@ -45,3 +45,7 @@
 @media(max-width:420px){
   .sa-row{grid-template-columns:1fr}
 }
+.sp-pending{display:grid;gap:6px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.45);color:#fde68a;border-radius:16px;padding:14px 16px;margin-bottom:14px;font-size:.92rem;line-height:1.5}
+.sp-pending b{color:#fff;font-size:1rem}
+.sp-pending span{color:#f5e9c0}
+.sp-pending button{justify-self:start;border:0;border-radius:12px;padding:10px 16px;font-weight:800;font-family:inherit;cursor:pointer;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#3b1c00;margin-top:4px}
