@@ -9,7 +9,7 @@ import { merchantIdFromToken, clean, httpsUrl, naira, walletOf, logMarket } from
 import { adminFromToken } from "./admin.js";
 import { sendMail } from "../_helpers/mail.js";
 import {
-  EXAMS, INTEREST_TAGS, PLACEMENTS, getAdSettings, adMoney, adImage, cleanTargeting, isLive, fitScore, statusLabel, dayList, endExpired,
+  EXAMS, INTEREST_TAGS, PLACEMENTS, viewsCost, getAdSettings, adMoney, adImage, cleanTargeting, isLive, fitScore, statusLabel, dayList, endExpired,
 } from "../_helpers/adsManager.js";
 
 const ip = (req) => req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || "unknown";
@@ -18,7 +18,7 @@ const lagosDay = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10)
 
 const adOut = (sb, a, daily = []) => ({
   id: a.id, listingId: a.listing_id, name: a.name, title: a.title, body: a.body, cta: a.cta, link: a.link, image: adImage(sb, a.image_path), imageRaw: a.image_path || "",
-  placements: a.placements || [], targeting: a.targeting || {}, days: a.days, dailyRate: a.daily_rate, cost: a.cost, status: a.status, statusLabel: statusLabel[a.status] || a.status,
+  placements: a.placements || [], targeting: a.targeting || {}, days: a.days, viewsTarget: a.views_target || null, dailyRate: a.daily_rate, cost: a.cost, status: a.status, statusLabel: statusLabel[a.status] || a.status,
   reviewNote: a.review_note || "", startsAt: a.starts_at, endsAt: a.ends_at, submittedAt: a.submitted_at, createdAt: a.created_at,
   impressions: a.impressions, clicks: a.clicks, ctr: a.impressions ? Math.round((a.clicks / a.impressions) * 1000) / 10 : 0,
   daily: daily.filter((d) => d.ad_id === a.id).map((d) => ({ day: d.day, placement: d.placement, impressions: d.impressions, clicks: d.clicks })),
@@ -74,10 +74,12 @@ export default async function handler(req, res) {
       const clk = b.kind === "click" ? 1 : 0;
       const { allowed } = await checkRateLimit(`adtrack:${clk ? "c" : "i"}:${ip(req)}`, clk ? 90 : 900, 3600);
       if (!allowed) return sendOk(res, {});
-      const { data: a } = await sb.from("market_ads").select("id,status,starts_at,ends_at").eq("id", id).maybeSingle();
+      const { data: a } = await sb.from("market_ads").select("id,status,starts_at,ends_at,impressions,views_target").eq("id", id).maybeSingle();
       if (!a || !isLive(a)) return sendOk(res, {});
       const place = PLACEMENTS.includes(b.placement) ? b.placement : "learn";
       await sb.rpc("bump_ad", { p_ad: id, p_day: lagosDay(), p_place: place, p_imp: clk ? 0 : 1, p_clk: clk });
+      // the views the merchant paid for have been delivered: finish the ad
+      if (!clk && a.views_target && (a.impressions || 0) + 1 >= a.views_target) await sb.from("market_ads").update({ status: "ended", updated_at: new Date().toISOString() }).eq("id", id).eq("status", "approved");
       return sendOk(res, {});
     }
 
@@ -111,7 +113,9 @@ export default async function handler(req, res) {
       if (op === "admin-settings") {
         const rate = Math.max(0, Math.min(1000000, Math.floor(Number(b.ratePerDay) || 0)));
         const maxDays = Math.max(1, Math.min(365, Math.floor(Number(b.maxDays) || 30)));
-        const value = { enabled: b.enabled !== false, ratePerDay: rate, maxDays };
+        const prev = await getAdSettings(sb);
+        const cpm = b.cpm === undefined ? prev.cpm : Math.max(0, Math.min(1000000, Math.floor(Number(b.cpm) || 0)));
+        const value = { enabled: b.enabled !== false, ratePerDay: rate, maxDays, cpm };
         await sb.from("settings").upsert({ key: "ad_manager", value }, { onConflict: "key" });
         return sendOk(res, { message: "Ad settings saved.", settings: await getAdSettings(sb) });
       }
@@ -195,18 +199,20 @@ export default async function handler(req, res) {
         if (!data || data.status !== "approved") return sendErr(res, "Pick one of your live listings.");
         listing = data;
       }
+      // Ads run in the marketplace, where an ad is the listing's own card marked Sponsored, so it needs a live listing to open.
+      if (!listing) return sendErr(res, "Choose which of your live listings shoppers should open when they tap the ad.");
       const title = clean(b.title || (listing && listing.title), 60);
       const body = clean(b.body || (listing && listing.summary), 160);
       const link = listing ? "" : httpsUrl(b.link);
       if (title.length < 4) return sendErr(res, "Give the ad a headline (at least 4 letters).");
       if (!listing && !link) return sendErr(res, "Add the https:// link people should go to, or pick one of your listings.");
-      const days = Math.max(1, Math.min(settings.maxDays, Math.floor(Number(b.days) || 7)));
-      const placements = (Array.isArray(b.placements) ? b.placements : []).filter((p) => PLACEMENTS.includes(p));
-      if (!placements.length) return sendErr(res, "Choose where the ad should show.");
+      const days = Math.max(1, Math.min(settings.maxDays, Math.floor(Number(b.days) || 30)));
+      const views = Math.max(settings.minViews, Math.min(settings.maxViews, Math.round((Number(b.views) || 5000) / 1000) * 1000));
+      const placements = ["market"];
       const img = b.imageRaw ? (httpsUrl(b.imageRaw) || clean(b.imageRaw, 200)) : (listing ? listing.image_path : "");
       const row = {
         listing_id: listing ? listing.id : null, name: clean(b.name, 60) || title, title, body, cta: clean(b.cta, 24) || "Open", link, image_path: img || null,
-        placements, targeting: cleanTargeting(b.targeting), days, daily_rate: settings.ratePerDay, cost: settings.ratePerDay * days, updated_at: new Date().toISOString(),
+        placements, targeting: cleanTargeting(b.targeting), days, views_target: views, daily_rate: settings.cpm, cost: viewsCost(views, settings.cpm), updated_at: new Date().toISOString(),
       };
       if (ad) await sb.from("market_ads").update({ ...row, status: ad.status === "paused" ? "paused" : "draft" }).eq("id", ad.id);
       else { const ins = await sb.from("market_ads").insert({ ...row, merchant_id: m.id }).select("id").maybeSingle(); ad = ins.data; }
@@ -219,15 +225,15 @@ export default async function handler(req, res) {
     if (op === "submit") {
       if (!["draft", "rejected"].includes(ad.status)) return sendErr(res, "This ad was already sent.");
       const settings = await getAdSettings(sb);
-      const cost = settings.ratePerDay * ad.days;
+      const cost = ad.views_target ? viewsCost(ad.views_target, settings.cpm) : settings.ratePerDay * ad.days;
       if (cost > 0) {
         const w = await walletOf(sb, m.id);
         const money = await adMoney(sb, m.id);
         if (w.available - money.held < cost) return sendErr(res, `This ad costs ${naira(cost)} but your available balance is ${naira(Math.max(0, w.available - money.held))}.`);
       }
-      await sb.from("market_ads").update({ status: "pending", cost, daily_rate: settings.ratePerDay, submitted_at: new Date().toISOString(), review_note: null, updated_at: new Date().toISOString() }).eq("id", ad.id);
+      await sb.from("market_ads").update({ status: "pending", cost, daily_rate: ad.views_target ? settings.cpm : settings.ratePerDay, submitted_at: new Date().toISOString(), review_note: null, updated_at: new Date().toISOString() }).eq("id", ad.id);
       await logMarket(sb, { merchantId: m.id, actor: m.email, action: "ad_submitted", detail: ad.title });
-      try { const { notifyAdmin } = await import("../_helpers/mail.js"); await notifyAdmin("New ad to review", `${m.business_name} sent an ad for review: "${ad.title}".`, { emoji: "📣", heading: "New ad to review", rows: [["Merchant", m.business_name], ["Ad", ad.title], ["Days", String(ad.days)], ["Cost", naira(cost)]] }); } catch { /* ignore */ }
+      try { const { notifyAdmin } = await import("../_helpers/mail.js"); await notifyAdmin("New ad to review", `${m.business_name} sent an ad for review: "${ad.title}".`, { emoji: "📣", heading: "New ad to review", rows: [["Merchant", m.business_name], ["Ad", ad.title], ["Views", ad.views_target ? String(ad.views_target) : "-"], ["Days", String(ad.days)], ["Cost", naira(cost)]] }); } catch { /* ignore */ }
       return sendOk(res, { message: "Sent for review. We usually reply within a day." });
     }
     if (op === "pause") {
