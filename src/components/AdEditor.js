@@ -1,7 +1,7 @@
 // Ad editor for the merchant Ads manager. Ads run in the marketplace: the shopper sees the listing's own card marked Sponsored.
 // The price follows the number of views the merchant picks (naira per 1,000 views).
-import React, { useState } from 'react';
-import { Ic, naira } from '../utils/mkui';
+import React, { useState, useEffect } from 'react';
+import { Ic, naira, mcall, putFile } from '../utils/mkui';
 import '../styles/ad-editor.css';
 
 // Ads manager API call (merchant token). Never throws.
@@ -13,7 +13,6 @@ export async function acall(op, { method = 'GET', body, token } = {}) {
   } catch { return { status: 0, success: false, error: 'Network problem. Check your connection and try again.' }; }
 }
 
-export const PLACE = { market: 'Marketplace' };
 const STEPS = [1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000, 50000, 75000, 100000, 150000, 200000];
 const nearest = (list, v) => { let b = 0; list.forEach((s, i) => { if (Math.abs(s - v) < Math.abs(list[b] - v)) b = i; }); return b; };
 const fmt = (n) => Number(n).toLocaleString('en-NG');
@@ -22,6 +21,8 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
   const [f, setF] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [up, setUp] = useState(null);
+  const [slide, setSlide] = useState(0);
   const { settings } = meta;
   const steps = STEPS.filter((s) => s >= (settings.minViews || 1000) && s <= (settings.maxViews || 200000));
   const idx = nearest(steps, Number(f.views) || 5000);
@@ -32,13 +33,38 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
   const listing = meta.listings.find((l) => l.id === f.listingId);
   const canSubmit = !f.id || ['draft', 'rejected'].includes(initial.status);
   const name = (f.name || '').trim();
+  const imgs = f.images || [];
+  const shownImgs = imgs.length ? imgs : (listing && listing.image ? [listing.image] : []);
+  useEffect(() => {
+    if (shownImgs.length < 2) return undefined;
+    const t = setInterval(() => setSlide((x) => (x + 1) % shownImgs.length), 2500);
+    return () => clearInterval(t);
+  }, [shownImgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function addImages(e) {
+    const files = Array.from((e.target.files) || []);
+    e.target.value = '';
+    const room = 3 - (f.imagePaths || []).length;
+    if (!files.length || room <= 0) return;
+    setErr('');
+    for (const file of files.slice(0, room)) {
+      if (file.size > 4 * 1024 * 1024) { setErr('Each picture must be under 4 MB.'); continue; }
+      setUp(0);
+      const u = await mcall('image-url', { method: 'POST', token, body: { name: file.name } });
+      if (!u.success) { setErr(u.error || 'Could not start the upload.'); setUp(null); return; }
+      try { await putFile(u.url, file, setUp); setF((x) => ({ ...x, imagePaths: [...(x.imagePaths || []), u.path], images: [...(x.images || []), u.preview] })); }
+      catch { setErr('The upload did not finish. Try again.'); }
+      setUp(null);
+    }
+  }
+  const dropImg = (i) => setF((x) => ({ ...x, imagePaths: (x.imagePaths || []).filter((_, k) => k !== i), images: (x.images || []).filter((_, k) => k !== i) }));
 
   async function save(submit) {
     setErr('');
     if (name.length < 4) { setErr('Tell us what you are promoting (at least 4 letters).'); return; }
     if (!f.listingId) { setErr('Choose which of your live listings shoppers should open.'); return; }
     setBusy(true);
-    const body = { id: f.id || undefined, listingId: f.listingId, name, title: name, body: '', cta: 'Open', days, views, placements: ['market'], targeting: { exams: [], interests: [] } };
+    const body = { id: f.id || undefined, listingId: f.listingId, name, title: name, body: '', cta: 'Open', days, views, imagePaths: f.imagePaths || [], placements: ['market'], targeting: { exams: [], interests: [] } };
     const r = await acall('save', { method: 'POST', token, body });
     if (!r.success) { setBusy(false); setErr(r.error || 'Could not save the ad.'); return; }
     if (submit) {
@@ -73,6 +99,19 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
               {!meta.listings.length && <small style={{ color: 'var(--bad, #f87171)' }}>You have no live listings yet. Ads need a live listing to promote.</small>}
             </label>
 
+            <div className="mk-f">Pictures <small>{(f.imagePaths || []).length}/3</small>
+              <div className="ae-pics">
+                {imgs.map((u, i) => <div key={u} className="ae-pic"><img src={u} alt="" /><button type="button" aria-label={`Remove picture ${i + 1}`} onClick={() => dropImg(i)}>&times;</button></div>)}
+                {imgs.length < 3 && (
+                  <label className={`ae-add${up !== null ? ' busy' : ''}`}>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={addImages} disabled={up !== null} />
+                    <Ic n="plus" size={20} /><span>{up !== null ? `${Math.round(up)}%` : 'Add'}</span>
+                  </label>
+                )}
+              </div>
+              <small>Add up to 3 pictures (JPG, PNG or WEBP, under 4 MB each). With more than one, they take turns on your ad. No picture? We use your listing's cover.</small>
+            </div>
+
             <div className="mk-f">
               <div className="ae-views"><span>How many views do you want?</span><b>{fmt(views)}</b></div>
               <input className="ae-range" type="range" min="0" max={steps.length - 1} step="1" value={idx} onChange={(e) => setF((x) => ({ ...x, views: steps[Number(e.target.value)] }))} aria-label="Number of views" aria-valuetext={`${fmt(views)} views`} />
@@ -90,7 +129,7 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
             <div className="ae-previewlabel">Preview in the marketplace</div>
             <div className="ae-card" aria-label="Ad preview">
               <div className="ae-img">
-                {listing && listing.image ? <img src={listing.image} alt="" /> : <Ic n="mega" size={40} />}
+                {shownImgs.length ? shownImgs.map((u, k) => <img key={u} src={u} alt="" style={{ opacity: k === slide % shownImgs.length ? 1 : 0, transition: 'opacity .6s' }} />) : <Ic n="mega" size={40} />}
                 <span className="ae-badge">Sponsored</span>
               </div>
               <div className="ae-body">

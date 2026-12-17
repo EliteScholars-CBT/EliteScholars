@@ -10,6 +10,19 @@ const TYPE = { digital: 'Digital', service: 'Service', physical: 'Physical' };
 
 const QUICK = [['CV writing', 'career', 'CV & resume writing'], ['Clothes', 'fashion', ''], ['Phones & gadgets', 'tech', ''], ['Logos & design', 'creative', ''], ['Past questions', 'study', 'Past questions'], ['Hostel essentials', 'campus', 'Hostel & room essentials']];
 
+// A sponsored card can carry up to 3 pictures that take turns.
+function RotImg({ src, extra }) {
+  const list = extra && extra.length ? extra : (src ? [src] : []);
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (list.length < 2) return undefined;
+    const t = setInterval(() => setI((x) => (x + 1) % list.length), 3000);
+    return () => clearInterval(t);
+  }, [list.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!list.length) return null;
+  return list.map((u, k) => <img key={u} src={u} alt="" loading="lazy" style={{ opacity: k === i % list.length ? 1 : 0, transition: 'opacity .6s' }} />);
+}
+
 export default function MarketBrowse() {
   const [items, setItems] = useState(null);
   const [q, setQ] = useState('');
@@ -76,7 +89,7 @@ export default function MarketBrowse() {
     {items === null ? <div className="mkx-grid">{[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <div key={k} className="mkx-skel" />)}</div>
       : shown.length ? <div className="mkx-grid">{shown.map((i, k) => { const gr = groupOf(i.category); const top = i.rating >= 4.5 && i.ratingCount >= 3; return (
         <Link key={i.id} to={`/market/${i.id}`} className="mkx-card" onClick={() => { if (i.sponsored && i.adId) trackMerchantAd(i.adId, 'click', 'market'); }} style={{ '--a': gr.from, '--b': gr.to, animationDelay: `${Math.min(k, 12) * 45}ms` }}>
-          <div className="mkx-img">{i.image ? <img src={i.image} alt="" loading="lazy" /> : <MkIcon n={gr.id} size={54} />}
+          <div className="mkx-img">{i.image || (i.adImages && i.adImages.length) ? <RotImg src={i.image} extra={i.adImages} /> : <MkIcon n={gr.id} size={54} />}
             <span className={`mkx-badge ${top || i.sponsored ? 'gold' : ''}`}>{i.sponsored ? 'Sponsored' : top ? 'Top rated' : TYPE[i.type]}</span>{!i.inStock && <span className="mkx-badge out">Sold out</span>}</div>
           <div className="mkx-body"><span className="cat">{i.category}</span><h4>{i.title}</h4>
             <div className="mkx-by">{i.merchant && i.merchant.name}</div><Stars v={i.rating} count={i.ratingCount} />
