@@ -684,6 +684,7 @@ export default function App() {
     return () => clearInterval(t);
   }, [email, name]);
   const handleNavigate = (newScreen) => {
+    if ((screen === 'quiz' || screen === 'ready') && newScreen !== screen && !window.confirm('Leave this quiz? Your progress in it will be lost.')) return;
     if (SHOW_ADS) triggerAdRefresh();
     stopSpeech();
     if (newScreen === 'subjects') setScreen('examType');
@@ -712,7 +713,9 @@ export default function App() {
   ]);
   useSocialBar({ screen, hidden: !email || premiumUser });
   const showBottomNav = name && email && NAV_SCREENS.has(screen);
-  const showSideNav = showBottomNav || (name && email && screen === 'learn'); // Learn keeps the desktop sidebar (phones: no bottom bar there)
+  // The desktop sidebar stays on screen in every study mode (learn, CBT, flashcards, games). On phones those screens keep no bottom bar.
+  const SIDE_SCREENS = new Set(['learn', 'ready', 'quiz', 'result', 'flashcards', 'game']);
+  const showSideNav = showBottomNav || (name && email && SIDE_SCREENS.has(screen));
   return (
     <>
       {/* <DebugConsole /> */}
