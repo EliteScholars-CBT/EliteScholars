@@ -37,7 +37,7 @@ export default function AdEditor({ initial, meta, token, onClose, onSaved, toast
   const shownImgs = imgs.length ? imgs : (listing && listing.image ? [listing.image] : []);
   useEffect(() => {
     if (shownImgs.length < 2) return undefined;
-    const t = setInterval(() => setSlide((x) => (x + 1) % shownImgs.length), 2500);
+    const t = setInterval(() => setSlide((x) => (x + 1) % shownImgs.length), 10000);
     return () => clearInterval(t);
   }, [shownImgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
 

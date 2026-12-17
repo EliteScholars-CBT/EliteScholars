@@ -16,7 +16,7 @@ function RotImg({ src, extra }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (list.length < 2) return undefined;
-    const t = setInterval(() => setI((x) => (x + 1) % list.length), 3000);
+    const t = setInterval(() => setI((x) => (x + 1) % list.length), 10000);
     return () => clearInterval(t);
   }, [list.length]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!list.length) return null;
