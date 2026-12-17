@@ -44,7 +44,7 @@ export default async function handler(req, res) {
       if (!q && items.length) {
         const sp = await sponsoredListings(sb, req.query);
         const byId = Object.fromEntries(items.map((i) => [i.id, i]));
-        const top = sp.filter((x) => byId[x.listingId]).map((x) => ({ ...byId[x.listingId], sponsored: true, adId: x.adId }));
+        const top = sp.filter((x) => byId[x.listingId]).map((x) => ({ ...byId[x.listingId], sponsored: true, adId: x.adId, adImages: x.images || [] }));
         if (top.length) items = [...top, ...items.filter((i) => !top.some((t) => t.id === i.id))];
       }
       return sendOk(res, { items, categories: CATEGORIES });
