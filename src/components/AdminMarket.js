@@ -4,7 +4,6 @@ import { TrendChart } from './AdminCharts';
 import { naira, dt, dtt, Stars } from '../utils/mkui';
 import '../styles/merchant.css';
 import AdminMerchantAds from './AdminMerchantAds';
-import AdminSalesTeam from './AdminSalesTeam';
 
 const LST = { draft: ['Draft', ''], pending: ['In review', 'warn'], approved: ['Live', 'ok'], rejected: ['Rejected', 'bad'], paused: ['Paused', 'blue'] };
 
@@ -94,19 +93,18 @@ function MarketMain({ token, onAuthFail }) {
   );
 }
 
-// The Marketplace tab also holds merchant ads and the sales team, so there is one place for everything that earns.
+// The Marketplace tab holds the marketplace itself and merchant ads. The sales team has its own tab in the admin.
 export default function AdminMarket(props) {
   const [sec, setSec] = useState('market');
   return (
     <div>
       <div className="sp-wrap sp-embed" style={{ marginBottom: 6 }}>
         <nav className="sp-nav" aria-label="Marketplace sections">
-          {[['market', 'Marketplace'], ['ads', 'Merchant ads'], ['sales', 'Sales team']].map(([k, l]) => <button key={k} type="button" className={sec === k ? 'on' : ''} onClick={() => setSec(k)}>{l}</button>)}
+          {[['market', 'Marketplace'], ['ads', 'Merchant ads']].map(([k, l]) => <button key={k} type="button" className={sec === k ? 'on' : ''} onClick={() => setSec(k)}>{l}</button>)}
         </nav>
       </div>
       {sec === 'market' && <MarketMain {...props} />}
       {sec === 'ads' && <AdminMerchantAds {...props} />}
-      {sec === 'sales' && <AdminSalesTeam {...props} />}
     </div>
   );
 }
