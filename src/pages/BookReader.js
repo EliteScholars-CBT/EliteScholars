@@ -43,7 +43,7 @@ export default function BookReader() {
     api('library/list').then(({ status, j }) => {
       if (off) return;
       if (status === 401) { setState('auth'); return; }
-      if (!j || !j.success) { setErrInfo(`${status}${j && (j.detail || j.error) ? ': ' + (j.detail || j.error) : ''}`); setState('error'); return; }
+      if (!j || !j.success) { setErrInfo(`${status}${j && (j.detail || j.error) ? ': ' + (j.detail || j.error) : ''}${j && j.at ? ' [' + j.at + ']' : ''}`); setState('error'); return; }
       setBooks(j.books || []);
       setState('ready');
     }).catch((e) => { if (!off) { setErrInfo(String((e && e.message) || 'network')); setState('error'); } });

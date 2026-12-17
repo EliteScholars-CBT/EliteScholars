@@ -17,7 +17,7 @@ const bearer = (req) => (req.headers.authorization || "").replace(/^Bearer\s+/i,
 const lagosDay = () => new Date(Date.now() + 3600000).toISOString().slice(0, 10);
 
 const adOut = (sb, a, daily = []) => ({
-  id: a.id, listingId: a.listing_id, name: a.name, title: a.title, body: a.body, cta: a.cta, link: a.link, image: adImage(sb, a.image_path), imageRaw: a.image_path || "",
+  id: a.id, listingId: a.listing_id, name: a.name, title: a.title, body: a.body, cta: a.cta, link: a.link, image: adImage(sb, a.image_path), imageRaw: a.image_path || "", imagePaths: Array.isArray(a.images) ? a.images : [], images: (Array.isArray(a.images) ? a.images : []).map((x) => adImage(sb, x)).filter(Boolean),
   placements: a.placements || [], targeting: a.targeting || {}, days: a.days, viewsTarget: a.views_target || null, dailyRate: a.daily_rate, cost: a.cost, status: a.status, statusLabel: statusLabel[a.status] || a.status,
   reviewNote: a.review_note || "", startsAt: a.starts_at, endsAt: a.ends_at, submittedAt: a.submitted_at, createdAt: a.created_at,
   impressions: a.impressions, clicks: a.clicks, ctr: a.impressions ? Math.round((a.clicks / a.impressions) * 1000) / 10 : 0,
@@ -209,9 +209,12 @@ export default async function handler(req, res) {
       const days = Math.max(1, Math.min(settings.maxDays, Math.floor(Number(b.days) || 30)));
       const views = Math.max(settings.minViews, Math.min(settings.maxViews, Math.round((Number(b.views) || 5000) / 1000) * 1000));
       const placements = ["market"];
-      const img = b.imageRaw ? (httpsUrl(b.imageRaw) || clean(b.imageRaw, 200)) : (listing ? listing.image_path : "");
+      // Up to 3 pictures that take turns on the sponsored card. Each must be one this merchant uploaded.
+      const imagePaths = (Array.isArray(b.imagePaths) ? b.imagePaths : []).map((x) => clean(x, 200)).filter(Boolean).slice(0, 3);
+      if (imagePaths.some((x) => !x.startsWith(`${m.id}/`))) return sendErr(res, "One of those images does not belong to your account.");
+      const img = imagePaths[0] || (b.imageRaw ? (httpsUrl(b.imageRaw) || clean(b.imageRaw, 200)) : (listing ? listing.image_path : ""));
       const row = {
-        listing_id: listing ? listing.id : null, name: clean(b.name, 60) || title, title, body, cta: clean(b.cta, 24) || "Open", link, image_path: img || null,
+        listing_id: listing ? listing.id : null, name: clean(b.name, 60) || title, title, body, cta: clean(b.cta, 24) || "Open", link, image_path: img || null, images: imagePaths,
         placements, targeting: cleanTargeting(b.targeting), days, views_target: views, daily_rate: settings.cpm, cost: viewsCost(views, settings.cpm), updated_at: new Date().toISOString(),
       };
       if (ad) await sb.from("market_ads").update({ ...row, status: ad.status === "paused" ? "paused" : "draft" }).eq("id", ad.id);

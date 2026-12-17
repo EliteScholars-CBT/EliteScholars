@@ -86,11 +86,11 @@ export async function sponsoredListings(sb, query = {}) {
     const exam = String(query.exam || "").toLowerCase();
     const interests = String(query.interests || "").toLowerCase().split(",").map((s) => s.trim()).filter((s) => INTEREST_TAGS.includes(s)).slice(0, 30);
     const viewer = { exam: EXAMS.includes(exam) ? exam : "", interests };
-    const { data } = await sb.from("market_ads").select("id,listing_id,status,starts_at,ends_at,targeting,impressions,views_target,merchants(status)").eq("status", "approved").contains("placements", ["market"]).not("listing_id", "is", null).limit(100);
+    const { data } = await sb.from("market_ads").select("id,listing_id,status,starts_at,ends_at,targeting,impressions,views_target,images,merchants(status)").eq("status", "approved").contains("placements", ["market"]).not("listing_id", "is", null).limit(100);
     const seed = Math.floor(Date.now() / 600000);
     return (data || [])
       .filter((a) => isLive(a) && a.merchants && a.merchants.status === "active")
-      .map((a, i) => ({ adId: a.id, listingId: a.listing_id, s: fitScore(a, viewer), r: ((seed * 31 + i * 17 + a.id.charCodeAt(0)) % 7) / 10 }))
+      .map((a, i) => ({ adId: a.id, listingId: a.listing_id, images: (Array.isArray(a.images) ? a.images : []).map((x) => adImage(sb, x)).filter(Boolean), s: fitScore(a, viewer), r: ((seed * 31 + i * 17 + a.id.charCodeAt(0)) % 7) / 10 }))
       .filter((x) => x.s !== null)
       .sort((x, y) => (y.s + y.r) - (x.s + x.r))
       .slice(0, 3);

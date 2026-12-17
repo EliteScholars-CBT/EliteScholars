@@ -36,7 +36,7 @@ async function ownedItemIds(email) {
 
 const tocOf = (part) => ({
   id: part.id, subject: part.subject, title: part.title, color: part.color, tint: part.tint, tagline: part.tagline,
-  chapters: part.chapters.map((c) => ({ id: c.id, title: c.title, goal: c.goal })),
+  chapters: (Array.isArray(part.chapters) ? part.chapters : []).map((c) => ({ id: c.id, title: c.title, goal: c.goal })),
 });
 
 export default async function handler(req, res) {
@@ -99,6 +99,6 @@ export default async function handler(req, res) {
   } catch (e) {
     console.error("[library]", e?.message);
     // the site owner also gets the technical reason, so a failure can be fixed instead of guessed at
-    return res.status(500).json({ success: false, error: "Could not load the library. Try again.", ...(who.toLowerCase() === OWNER ? { detail: String(e?.message || e).slice(0, 300) } : {}) });
+    return res.status(500).json({ success: false, error: "Could not load the library. Try again.", ...(who.toLowerCase() === OWNER ? { detail: String(e?.message || e).slice(0, 200), at: String(e?.stack || "").split("\n").slice(1, 4).map((l) => l.trim().replace(/^at /, "").slice(0, 120)).join(" | ") } : {}) });
   }
 }
