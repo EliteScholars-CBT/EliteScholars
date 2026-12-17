@@ -23,6 +23,7 @@ import { AdminPrices } from '../components/AdminPrices';
 import { AdminSchools } from '../components/AdminSchools';
 import AdminHiring from '../components/AdminHiring';
 import AdminMarket from '../components/AdminMarket';
+import AdminSalesTeam from '../components/AdminSalesTeam';
 import { makeApi, ago } from '../components/adminApi';
 import ForgotPassword from '../components/ForgotPassword';
 import '../styles/admin.css';
@@ -60,6 +61,7 @@ const TABS = [
   { id: 'shop', label: 'Shop', perms: ['shop'] },
   { id: 'partners', label: 'Partners', perms: ['partners', 'payouts'], badge: ['partners', 'payouts'] },
   { id: 'hiring', label: 'Hiring', perms: ['partners'], badge: ['hiring'] },
+  { id: 'salesteam', label: 'Sales team', perms: ['partners'] },
   { id: 'market', label: 'Marketplace', perms: ['partners'] },
   { id: 'schools', label: 'Schools & centres', perms: ['schools'], badge: ['schools'] },
   { id: 'prices', label: 'Prices', perms: ['prices'] },
@@ -288,6 +290,7 @@ export default function Admin() {
       {cur === 'reports' && <AdminReports token={token} onAuthFail={authFail} />}
       {cur === 'mail' && <AdminMail token={token} onAuthFail={authFail} />}
       {cur === 'hiring' && <AdminHiring token={token} onAuthFail={authFail} />}
+      {cur === 'salesteam' && <AdminSalesTeam token={token} onAuthFail={authFail} />}
       {cur === 'market' && <AdminMarket token={token} onAuthFail={authFail} />}
       {cur === 'partners' && <AdminPartners token={token} onAuthFail={authFail} />}
 
