@@ -3,7 +3,10 @@
 // Original questions written from the story. Not reproduced from the book.
 // ============================================================================
 
-export const QB_NOVEL = [
+import { QB_NOVEL_MORE_A } from './novel-more-a';
+import { QB_NOVEL_MORE_B } from './novel-more-b';
+
+const QB_NOVEL_BASE = [
   {"yr": 2027, "q": "Who is the author of 'Wounds to Wings: Journey of Reclamation and Rise'?", "o": ["Sefi Atta", "Samuel Adekoya", "Chinua Achebe", "Wole Soyinka"], "a": 1, "e": "The novel was written by Samuel Adekoya.", "full": "Wounds to Wings is Samuel Adekoya's debut book, a story about turning pain and regret into purpose.", "h": "Look at the cover."},
   {"yr": 2027, "q": "What career does Ade dream of throughout the novel?", "o": ["Graphic designer", "Ophthalmologist", "Pilot", "Lawyer"], "a": 1, "e": "Ade wants to be an ophthalmologist (eye doctor).", "full": "His dream is inspired by a blind drummer at his father's talent hunt and he finally achieves it.", "h": "It has to do with eyes."},
   {"yr": 2027, "q": "What event first shatters Ade's life at the start of the story?", "o": ["His father dies suddenly", "His school expels him", "He fails WAEC", "His house burns down"], "a": 0, "e": "The death of his father begins his struggles.", "full": "After his father dies, Ade is left without his main support and has to live with relatives.", "h": "It is a family loss."},
@@ -105,3 +108,6 @@ export const QB_NOVEL = [
   {"yr": 2027, "q": "What does Uncle Deji struggle with in Chapter Eleven?", "o": ["Addiction", "Gambling", "Politics", "Illness only"], "a": 0, "e": "Addiction.", "full": "He has gone to the streets according to Simi.", "h": "A habit."},
   {"yr": 2027, "q": "What message does Ade receive at the end of the novel?", "o": ["A bill", "A thank-you from someone he helped, about new habits and renewed purpose", "A court summons", "A job offer"], "a": 1, "e": "A thank-you message about consistent new habits and renewed purpose.", "full": "It shows Ade's advice has changed a life.", "h": "From someone he helped."}
 ];
+
+// 100 original questions plus 200 more (300 in all) for the Wounds to Wings CBT.
+export const QB_NOVEL = [...QB_NOVEL_BASE, ...QB_NOVEL_MORE_A, ...QB_NOVEL_MORE_B];
