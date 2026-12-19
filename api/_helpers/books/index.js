@@ -3,8 +3,9 @@
 // A subject may continue in <name>.2.js, <name>.3.js ...: their chapters are appended to <name>.js.
 const join = (...loaders) => async () => {
   const mods = await Promise.all(loaders.map((l) => l()));
-  const base = mods[0].default;
-  return { default: { ...base, chapters: mods.flatMap((m) => (m.default && m.default.chapters) || []) } };
+  const part = (m) => { let d = m; for (let i = 0; i < 4 && d && !Array.isArray(d.chapters) && d.default; i += 1) d = d.default; return d || {}; };
+  const base = part(mods[0]);
+  return { default: { ...base, chapters: mods.flatMap((m) => part(m).chapters || []) } };
 };
 export const BOOK_PARTS = {
   "jamb-key-points": {

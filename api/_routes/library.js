@@ -14,11 +14,18 @@ import { BOOK_PARTS } from "../_helpers/books/index.js";
 const OWNER = "michaelokpegboro@gmail.com";
 const noStore = (res) => res.setHeader("Cache-Control", "private, no-store, max-age=0");
 
+// A book part is the module's default export. Depending on how the server bundles the file, that can arrive
+// wrapped one or two levels deep, so unwrap until the part (the object with a chapters list) is found.
+const unwrapPart = (m) => {
+  let d = m;
+  for (let i = 0; i < 4 && d && !Array.isArray(d.chapters) && d.default; i += 1) d = d.default;
+  return d && Array.isArray(d.chapters) ? d : null;
+};
+
 async function loadPart(bookId, partId) {
   const loader = BOOK_PARTS[bookId] && BOOK_PARTS[bookId][partId];
   if (!loader) return null;
-  const m = await loader();
-  return m.default || null;
+  return unwrapPart(await loader());
 }
 
 // Every book this site sells, keyed by bookId, with the shop item that unlocks it.
@@ -48,6 +55,23 @@ export default async function handler(req, res) {
   let who = "";
 
   try {
+    if (op === "health") {
+      // Counts only, never book text: lets us see what the live server can really load.
+      if (!(await rateLimitOk(req, res, "bookhealth", 30, 3600))) return;
+      const out = {};
+      for (const b of Object.keys(BOOK_PARTS)) {
+        out[b] = {};
+        for (const pid of Object.keys(BOOK_PARTS[b])) {
+          try {
+            const m = await BOOK_PARTS[b][pid]();
+            const d = unwrapPart(m);
+            out[b][pid] = { ok: !!d, chapters: d ? d.chapters.length : 0, shape: `${Object.keys(m || {}).join(",")} | default: ${m && m.default ? Object.keys(m.default).slice(0, 7).join(",") : "none"}` };
+          } catch (e) { out[b][pid] = { ok: false, error: String((e && e.message) || e).slice(0, 160) }; }
+        }
+      }
+      return sendOk(res, { health: out });
+    }
+
     if (op === "sample") {
       try { const p = parseSessionToken(tokenFromRequest(req)); if (p && p.email) who = String(p.email); } catch { /* public */ }
       if (!(await rateLimitOk(req, res, "booksample", 40, 3600))) return;
