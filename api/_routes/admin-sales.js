@@ -1,12 +1,14 @@
 // Admin view of the Sales Specialist team: /api/data?route=admin/sales-<op>   (needs the "partners" permission)
 //   overview       team totals, every specialist with their numbers, people waiting to be activated, airtime queue, live activity
 //   specialist     one specialist in full: schools, conversations, call times, airtime, events
-//   activate       switch on the portal for an accepted team member (POST {applicationId} or {partnerId}); sets 30% recurring commission
+//   activate       switch on the portal for an accepted team member (POST {applicationId} or {partnerId}); sets the 30% commission rate
 //   set-status     pause or resume a specialist (POST {id, status})
 //   settings       daily target and a private note (POST {id, dailyTarget, notes})
 //   slot-save      give a specialist a time to call a school (POST {specialistId, startsAt, leadId?, durationMin?, note?})
 //   slot-delete    remove a call time (POST {id})
 //   lead-assign    add schools for a specialist, or move one (POST {specialistId, rows:[...]} or {leadId, specialistId})
+//   deals          every won school with its deal value and commission (GET)
+//   deal-action    approve, mark paid or reject a commission (POST {id, action})
 //   airtime-action approve, mark sent or decline an airtime request (POST {id, action, note})
 import { sendOk, sendErr, sendMethodNotAllowed, setCors, readBody } from "../_helpers/response.js";
 import { getSupabase } from "../_helpers/supabase.js";
@@ -105,7 +107,35 @@ export default async function handler(req, res) {
       return sendOk(res, { specialist: sp, leads: l.data || [], calls: c.data || [], slots: sl.data || [], airtime: a.data || [], events: e.data || [], partnerBoard: { students: students || 0, earned } });
     }
 
+    if (op === "deals") {
+      const { data: rows } = await sb.from("sales_leads").select("id,specialist_id,school_name,city,deal_value,commission_amount,commission_status,won_at,commission_paid_at,status").eq("status", "won").order("won_at", { ascending: false, nullsFirst: false }).limit(1000);
+      const ids = [...new Set((rows || []).map((r) => r.specialist_id))];
+      const { data: sps } = ids.length ? await sb.from("sales_specialists").select("id, partners(full_name,email)").in("id", ids) : { data: [] };
+      const who2 = Object.fromEntries((sps || []).map((x) => [x.id, x.partners?.full_name || x.partners?.email || ""]));
+      const deals = (rows || []).map((r) => ({ ...r, specialist: who2[r.specialist_id] || "" }));
+      const sum = (st) => deals.filter((d) => d.commission_status === st).reduce((n, d) => n + Number(d.commission_amount || 0), 0);
+      return sendOk(res, { deals, totals: { pending: sum("pending"), approved: sum("approved"), paid: sum("paid") } });
+    }
+
     if (req.method !== "POST") return sendMethodNotAllowed(res);
+
+    if (op === "deal-action") {
+      const next = { approve: "approved", paid: "paid", reject: "rejected" }[b.action];
+      if (!next) return sendErr(res, "Unknown action.");
+      const { data: row } = await sb.from("sales_leads").select("id,specialist_id,school_name,commission_amount,commission_status, sales_specialists(partners(full_name,email))").eq("id", String(b.id || "")).maybeSingle();
+      if (!row || !row.commission_status) return sendErr(res, "That deal has no commission to action.", 404);
+      const ok = { approved: ["pending"], paid: ["approved", "pending"], rejected: ["pending", "approved"] }[next];
+      if (!ok.includes(row.commission_status)) return sendErr(res, `This commission is already ${row.commission_status}.`);
+      await sb.from("sales_leads").update({ commission_status: next, commission_paid_at: next === "paid" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", row.id);
+      await logSales(sb, row.specialist_id, "commission", `Commission of N${row.commission_amount} for ${row.school_name} ${next}`, actor, row.id);
+      const pr = row.sales_specialists?.partners;
+      if (pr?.email && next !== "approved") {
+        await sendMail(pr.email, next === "paid" ? "Your commission has been paid" : "About your commission",
+          next === "paid" ? `We paid your commission of N${row.commission_amount} for ${row.school_name}.` : `We could not approve the commission for ${row.school_name}.${b.note ? ` ${s(b.note, 200)}` : ""}`,
+          { emoji: next === "paid" ? "💰" : "ℹ️", heading: next === "paid" ? "Commission paid" : "Commission update" }).catch(() => {});
+      }
+      return sendOk(res, {});
+    }
 
     if (op === "activate") {
       let partner = null, app = null;
@@ -131,11 +161,11 @@ export default async function handler(req, res) {
       }
       await sb.from("partners").update({ commission_rate: SALES_RATE, status: "active", updated_at: new Date().toISOString() }).eq("id", partner.id);
       const { data: sp } = await sb.from("sales_specialists").select("id").eq("partner_id", partner.id).maybeSingle();
-      await logSales(sb, sp.id, "activated", `Portal activated by ${actor}. Commission set to ${SALES_RATE}% recurring.`, actor);
+      await logSales(sb, sp.id, "activated", `Portal activated by ${actor}. Commission set to ${SALES_RATE}% of each school won.`, actor);
       if (!existing) {
-        await sendMail(partner.email, "Your Elite Scholars sales portal is ready", `Hi ${String(partner.full_name || "").split(" ")[0] || "there"}, your sales specialist portal is now active. Sign in with your partner email and password to see your schools sheet, your call times and your partner links. You earn ${SALES_RATE}% recurring commission on every student, school and tutorial centre you bring.`, {
+        await sendMail(partner.email, "Your Elite Scholars sales portal is ready", `Hi ${String(partner.full_name || "").split(" ")[0] || "there"}, your sales specialist portal is now active. Sign in with your email and password to see your schools sheet, your pipeline and your call times. You earn ${SALES_RATE}% commission on every school and tutorial centre you win for us.`, {
           emoji: "🚀", heading: "Your sales portal is active",
-          rows: [["Portal", "elitescholars.site/sales-specialist"], ["Sign in with", partner.email], ["Commission", `${SALES_RATE}% recurring`]],
+          rows: [["Portal", "elitescholars.site/sales-specialist"], ["Sign in with", partner.email], ["Commission", `${SALES_RATE}% of each school won`]],
           cta: { label: "Open my portal", url: "https://elitescholars.site/sales-specialist" },
         }).catch(() => {});
       }
