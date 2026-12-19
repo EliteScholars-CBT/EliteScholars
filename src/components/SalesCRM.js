@@ -43,6 +43,7 @@ export function Pipeline({ leads, pending, act, reload, open, setTab }) {
   const move = async (l, status) => {
     if (pending || status === l.status) return;
     let patch = { status };
+    if (status === 'won' && !(Number(l.deal_value) > 0)) { const v = window.prompt('How much is the school paying us? (amount in naira, you can add it later)', ''); if (v === null) return; patch.deal_value = Number(String(v).replace(/[^0-9.]/g, '')) || 0; }
     if (status === 'lost') { const why = window.prompt('Why was this school lost? (short reason)', ''); if (why === null) return; patch.notes = `${l.notes ? `${l.notes}\n` : ''}Lost: ${why || 'no reason given'}`.slice(0, 800); }
     const r = await act('sales/lead-save', toBody(l, patch), `${l.school_name} moved to ${STATUS_LABEL[status]}.`);
     if (r) reload();
@@ -141,7 +142,7 @@ export function LeadDrawer({ lead, calls, options, specialistName, pending, busy
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const history = useMemo(() => calls.filter((c) => c.lead_id === lead.id).sort((a, b) => new Date(b.happened_at) - new Date(a.happened_at)), [calls, lead.id]);
-  const dirty = ['school_name', 'kind', 'contact_name', 'contact_role', 'phone', 'whatsapp', 'email', 'city', 'state', 'students_estimate', 'status', 'next_action', 'follow_up_at', 'notes']
+  const dirty = ['school_name', 'kind', 'contact_name', 'contact_role', 'phone', 'whatsapp', 'email', 'city', 'state', 'students_estimate', 'status', 'next_action', 'follow_up_at', 'notes', 'deal_value']
     .some((k) => String(f[k] ?? '') !== String(k === 'follow_up_at' ? dateVal(lead[k]) : lead[k] ?? ''));
 
   const save = async () => { const r = await act('sales/lead-save', { ...f, id: lead.id }, 'Saved.'); if (r) reload(); };
@@ -209,6 +210,11 @@ export function LeadDrawer({ lead, calls, options, specialistName, pending, busy
               <label>Next action<input value={f.next_action || ''} onChange={(e) => set('next_action', e.target.value)} /></label>
               <label>Follow-up date<input type="date" value={f.follow_up_at || ''} onChange={(e) => set('follow_up_at', e.target.value)} /></label>
             </div>
+            {(f.status === 'won' || Number(f.deal_value) > 0) && (
+              <label>Deal value (naira, what the school pays us)<input type="number" min="0" value={f.deal_value || ''} disabled={['approved', 'paid'].includes(lead.commission_status)} onChange={(e) => set('deal_value', e.target.value)} />
+                {Number(f.deal_value) > 0 && <small className="crm-note">Your commission is worked out when you save. {lead.commission_status ? `Status: ${lead.commission_status}.` : ''}</small>}
+              </label>
+            )}
             <label>Notes<textarea rows={4} value={f.notes || ''} onChange={(e) => set('notes', e.target.value)} /></label>
           </div>
         )}

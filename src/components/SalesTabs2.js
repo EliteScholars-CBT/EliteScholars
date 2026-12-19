@@ -29,25 +29,38 @@ export function Airtime({ airtime, specialist, options, busy, act, setD, setTab 
   );
 }
 
-export function Board({ partnerBoard, links, partner, setMsg }) {
-  const copy = (t) => { try { navigator.clipboard.writeText(t); setMsg('Link copied.'); } catch { setMsg('Copy failed.'); } };
-  const L = [['Students', links.student, 'Share with students and parents'], ['Schools', links.school, 'Send to school owners and principals'], ['Tutorial centres', links.centre, 'For centres and lesson teachers'], ['Study store', links.store, 'Books and key points, with your code']];
-  const e = partnerBoard.earnings;
+const DEAL_LABEL = { pending: 'Awaiting approval', approved: 'Approved, to be paid', paid: 'Paid', rejected: 'Not approved' };
+const DEAL_COLOR = { pending: '#f5b400', approved: '#22d3ee', paid: '#34d399', rejected: '#f87171' };
+
+export function Earnings({ leads, stats, partner, open }) {
+  const e = stats.earnings;
+  const won = leads.filter((l) => l.status === 'won').sort((a, b) => new Date(b.won_at || b.updated_at) - new Date(a.won_at || a.updated_at));
+  const missing = won.filter((l) => !(Number(l.deal_value) > 0));
   return (
     <div>
       <section className="sp-tiles">
-        <Tile label="Students joined" value={fmtN(partnerBoard.students)} color="#22d3ee" icon="users" />
-        <Tile label="Went Pro" value={fmtN(partnerBoard.paying)} color="#34d399" icon="check" />
-        <Tile label="Available" value={fmtNaira(e.available)} sub="ready to withdraw" color="#f5b400" icon="target" />
-        <Tile label="Earned in total" value={fmtNaira(e.earnedTotal)} sub={`${partner.rate}% recurring`} color="#8b5cf6" icon="trophy" />
+        <Tile label="Schools won" value={fmtN(won.length)} color="#8b5cf6" icon="trophy" />
+        <Tile label="Awaiting approval" value={fmtNaira(e.pending)} color="#f5b400" icon="clock" />
+        <Tile label="Approved" value={fmtNaira(e.approved)} sub="to be paid to you" color="#22d3ee" icon="check" />
+        <Tile label="Paid to you" value={fmtNaira(e.paid)} sub={`${partner.rate}% of each deal`} color="#34d399" icon="target" />
       </section>
-      <div className="sp-card"><h2>Your invite links</h2>
-        <p className="sp-note">You earn {partner.rate}% every time someone you bring pays, again and again. Your code is <b>{partner.code}</b>.</p>
-        {L.map(([n, u, s]) => <div className="sp-link-item" key={n}><div><b>{n}</b><small>{s}</small><span>{u}</span></div><button type="button" className="sp-btn ghost" onClick={() => copy(u)}><Ico n="copy" size={15} />Copy</button></div>)}
-        <p className="sp-hint">Withdraw earnings and add your bank details from your <a href="/partner">partner dashboard</a>.</p>
-      </div>
-      <div className="sp-card"><h2>Recent earnings</h2>
-        {partnerBoard.recent.length ? partnerBoard.recent.map((c, i) => <div className="sp-row" key={i}><div><b>{c.email}</b><small>{day(c.at)}</small></div><b>{fmtNaira(c.amount)}</b></div>) : <p className="sp-empty">Your first commission will show here.</p>}
+      {missing.length > 0 && (
+        <div className="sp-card"><h2><Ico n="alert" size={17} />Add the deal value</h2>
+          <p className="sp-note">You earn {partner.rate}% of what each school pays us. Add the amount for these schools so your commission can be worked out.</p>
+          {missing.map((l) => <div className="sp-row" key={l.id}><div><b>{l.school_name}</b><small>Won {day(l.won_at || l.updated_at)}</small></div><button type="button" className="sp-btn" onClick={() => open(l.id)}>Add amount</button></div>)}
+        </div>
+      )}
+      <div className="sp-card"><h2>Schools you have won</h2>
+        {won.length ? won.map((l) => (
+          <div className="sp-row" key={l.id}>
+            <div><b>{l.school_name}</b><small>{Number(l.deal_value) > 0 ? `Deal ${fmtNaira(l.deal_value)}` : 'No amount yet'}{l.won_at ? ` - won ${day(l.won_at)}` : ''}</small></div>
+            <div style={{ textAlign: 'right' }}>
+              {l.commission_amount ? <b>{fmtNaira(l.commission_amount)}</b> : null}
+              {l.commission_status ? <small style={{ color: DEAL_COLOR[l.commission_status], display: 'block' }}>{DEAL_LABEL[l.commission_status]}</small> : null}
+            </div>
+          </div>
+        )) : <p className="sp-empty">No schools won yet. When you win one, mark it Won and add the amount.</p>}
+        <p className="sp-hint">Commission is approved by the Elite Scholars team and paid to you directly. Once a commission is approved it can no longer be edited.</p>
       </div>
     </div>
   );
