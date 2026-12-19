@@ -1,6 +1,6 @@
 // Sales Specialist portal API: /api/data?route=sales/<op>   (signed in with the partner token; a pending portal can be viewed and its profile completed, the rest needs activation)
-//   me             everything the portal shows: profile, schools, calls, call plan, airtime, analytics, links
-//   lead-save      add or update one school (POST {id?, ...fields})
+//   me             everything the portal shows: profile, schools, calls, call plan, airtime, analytics, earnings
+//   lead-save      add or update one school (POST {id?, ...fields, deal_value?}); a won school with a deal value creates a pending commission
 //   lead-bulk      save many rows from the spreadsheet or a paste (POST {rows:[...]}); rows with an id update, others are added
 //   lead-delete    remove a school (POST {id})
 //   call-log       record a conversation: call, WhatsApp chat, visit, email (POST)
@@ -9,7 +9,7 @@
 //   airtime        ask for airtime (POST {amount, reason})
 import { sendOk, sendErr, sendMethodNotAllowed, setCors, readBody } from "../_helpers/response.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
-import { partnerIdFromToken, sumCommissions, getSettings, effectiveRate } from "../_helpers/partners.js";
+import { partnerIdFromToken, getSettings, effectiveRate } from "../_helpers/partners.js";
 import { checkRateLimit } from "../_helpers/rateLimit.js";
 import { notifyAdmin } from "../_helpers/mail.js";
 
@@ -58,18 +58,28 @@ const leadRow = (b, specialistId) => {
   return { ...r, specialist_id: specialistId };
 };
 
+// Deal value and commission for a school that was won. Locked once the team has approved or paid it.
+const dealPatch = (ex, status, valueIn, rate) => {
+  if (["approved", "paid"].includes(ex.commission_status)) return {};
+  const value = valueIn === undefined ? Number(ex.deal_value || 0) : (num(valueIn, 0, 100000000) || 0);
+  if (status !== "won") return { deal_value: value, commission_amount: null, commission_status: null, won_at: null };
+  return {
+    deal_value: value, won_at: ex.won_at || new Date().toISOString(),
+    commission_amount: value > 0 ? Math.round((value * rate) / 100) : null,
+    commission_status: value > 0 ? "pending" : null,
+  };
+};
+
 export async function portalData(sp, p) {
   const sb = getSupabase();
-  const [leads, calls, slots, air, evs, comms, students] = await Promise.all([
+  const [leads, calls, slots, air, evs] = await Promise.all([
     sb.from("sales_leads").select("*").eq("specialist_id", sp.id).order("updated_at", { ascending: false }).limit(2000),
     sb.from("sales_calls").select("*").eq("specialist_id", sp.id).order("happened_at", { ascending: false }).limit(1500),
     sb.from("sales_slots").select("*").eq("specialist_id", sp.id).order("starts_at", { ascending: true }).limit(500),
     sb.from("sales_airtime").select("*").eq("specialist_id", sp.id).order("requested_at", { ascending: false }).limit(100),
     sb.from("sales_events").select("*").eq("specialist_id", sp.id).order("created_at", { ascending: false }).limit(60),
-    sb.from("partner_commissions").select("amount,status,created_at,referred_email,payment_amount").eq("partner_id", p.id).order("created_at", { ascending: false }).limit(1000),
-    sb.from("profiles").select("email,created_at,is_premium").eq("referrer_partner_id", p.id).limit(2000),
   ]);
-  const L = leads.data || [], C = calls.data || [], S = slots.data || [], A = air.data || [], CM = comms.data || [], ST = students.data || [];
+  const L = leads.data || [], C = calls.data || [], S = slots.data || [], A = air.data || [];
   const now = Date.now();
   const days = 14;
   const dayKeys = Array.from({ length: days }, (_, i) => lagosDay(now - (days - 1 - i) * D));
@@ -83,7 +93,9 @@ export async function portalData(sp, p) {
   const won = byStatus.won || 0;
   const conn = C.filter(connected).length;
   const settings = await getSettings();
-  const e = sumCommissions(CM);
+  const wonLeads = L.filter((l) => l.status === "won");
+  const sumBy = (st) => wonLeads.filter((l) => l.commission_status === st).reduce((n, l) => n + Number(l.commission_amount || 0), 0);
+  const earnings = { pending: sumBy("pending"), approved: sumBy("approved"), paid: sumBy("paid"), needsValue: wonLeads.filter((l) => !(Number(l.deal_value) > 0)).length, dealValue: wonLeads.reduce((n, l) => n + Number(l.deal_value || 0), 0) };
   return {
     specialist: { id: sp.id, status: sp.status, airtimePhone: sp.airtime_phone || "", airtimeNetwork: sp.airtime_network || "", dailyTarget: sp.daily_target || 20, activatedAt: sp.activated_at },
     partner: { name: p.full_name, email: p.email, code: p.referral_code, rate: effectiveRate(p, settings) },
@@ -93,12 +105,7 @@ export async function portalData(sp, p) {
       won, winRate: L.length ? Math.round((won / L.length) * 100) : 0, interested: (byStatus.interested || 0) + (byStatus.demo || 0) + (byStatus.negotiating || 0),
       dueFollowUps: L.filter((l) => l.follow_up_at && new Date(l.follow_up_at).getTime() <= now && !["won", "lost"].includes(l.status)).length,
       upcomingSlots: S.filter((x) => !x.done && new Date(x.starts_at).getTime() >= now - H).length,
-      byStatus, perDay: dayKeys.map((k) => perDay[k]),
-    },
-    partnerBoard: { students: ST.length, paying: ST.filter((x) => x.is_premium).length, earnings: e, recent: CM.slice(0, 8).map((c) => ({ email: String(c.referred_email || "").replace(/^(.{2}).*(@.*)$/, "$1***$2"), amount: c.amount, at: c.created_at })) },
-    links: {
-      student: `https://elitescholars.site/?ref=${p.referral_code}`, school: `https://elitescholars.site/school?ref=${p.referral_code}`,
-      centre: `https://elitescholars.site/centre?ref=${p.referral_code}`, store: `https://elitescholars.site/shop?ref=${p.referral_code}`,
+      byStatus, perDay: dayKeys.map((k) => perDay[k]), earnings,
     },
     options: { statuses: LEAD_STATUS, kinds: KINDS, channels: CHANNELS, outcomes: OUTCOMES, networks: NETWORKS, airtimeMin: AIRTIME_MIN, airtimeMax: AIRTIME_MAX },
   };
@@ -129,6 +136,9 @@ export default async function handler(req, res) {
       const row = leadRow(b, sp.id);
       if (row.school_name.length < 2) return sendErr(res, "Enter the name of the school.");
       if (b.id) {
+        const { data: ex } = await sb.from("sales_leads").select("id,deal_value,commission_status,won_at").eq("id", String(b.id)).eq("specialist_id", sp.id).maybeSingle();
+        if (!ex) return sendErr(res, "Could not save that school.");
+        Object.assign(row, dealPatch(ex, row.status, b.deal_value, effectiveRate(p, await getSettings())));
         const { data, error } = await sb.from("sales_leads").update(row).eq("id", String(b.id)).eq("specialist_id", sp.id).select().maybeSingle();
         if (error || !data) return sendErr(res, "Could not save that school.");
         await logSales(sb, sp.id, "lead_update", `${row.school_name}: ${row.status.replace("_", " ")}`, actor, data.id);
