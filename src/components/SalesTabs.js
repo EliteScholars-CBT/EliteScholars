@@ -40,7 +40,7 @@ export function Overview({ stats, slots, leads, events, setTab }) {
 
 const toRow = (l) => ({ ...BLANK, ...l, students_estimate: l.students_estimate ?? '', follow_up_at: dateVal(l.follow_up_at), contact_name: l.contact_name || '', phone: l.phone || '', whatsapp: l.whatsapp || '', city: l.city || '', notes: l.notes || '' });
 
-export function Schools({ leads, busy, act, reload, options, setTab }) {
+export function Schools({ leads, busy, act, reload, options, setTab, open, exportCsv }) {
   const [rows, setRows] = useState(() => leads.map(toRow));
   const [dirty, setDirty] = useState({});
   const [q, setQ] = useState('');
@@ -82,6 +82,7 @@ export function Schools({ leads, busy, act, reload, options, setTab }) {
           <input className="sp-search" placeholder="Search schools" value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={filter} onChange={(e) => setFilter(e.target.value)}><option value="all">All statuses</option>{options.statuses.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>
           <button type="button" className="sp-btn ghost" onClick={() => setShowPaste(!showPaste)}>Paste from Excel</button>
+          {exportCsv && <button type="button" className="sp-btn ghost" onClick={exportCsv}>Export CSV</button>}
           <button type="button" className="sp-btn ghost" onClick={addRow}><Ico n="plus" size={15} />Add row</button>
           <button type="button" className="sp-btn" disabled={busy || !count} onClick={save}>{count ? `Save ${count} change${count === 1 ? '' : 's'}` : 'Saved'}</button>
         </div>
@@ -107,7 +108,7 @@ export function Schools({ leads, busy, act, reload, options, setTab }) {
                           : <input type={k === 'students_estimate' ? 'number' : 'text'} value={r[k]} onChange={(e) => edit(i, k, e.target.value)} placeholder={k === 'school_name' ? 'School name' : ''} />}
                   </td>
                 ))}
-                <td className="sp-actions"><button type="button" title="Remove" onClick={() => remove(r, i)}><Ico n="trash" size={15} /></button></td>
+                <td className="sp-actions">{r.id && open && <button type="button" title="Open profile" onClick={() => open(r.id)}><Ico n="school" size={15} /></button>}<button type="button" title="Remove" onClick={() => remove(r, i)}><Ico n="trash" size={15} /></button></td>
               </tr>
             ))}
             {!shown.length && <tr><td colSpan={11} className="sp-empty">No schools yet. Add a row, or paste a list from Excel.</td></tr>}
