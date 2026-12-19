@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Overview, Schools, Talks, Plan } from '../components/SalesTabs';
-import { Airtime, Board, Settings } from '../components/SalesTabs2';
+import { Airtime, Earnings, Settings } from '../components/SalesTabs2';
 import { Pipeline, Today, LeadDrawer, exportCsv } from '../components/SalesCRM';
 import { Ico, TOKEN_KEY, api } from '../components/salesShared';
 import '../styles/admin.css';
@@ -70,13 +70,13 @@ export default function SalesPortal() {
         <div className="sa-shell">
           <div className="sa-pitch">
             <a href="/" className="sa-brand"><img src={logo} alt="" width="36" height="36" />EliteScholars</a>
-            <h1>Earn <b>30% recurring</b> bringing schools and students to EliteScholars</h1>
-            <p>Join the sales team. You get your own portal, your own partner link and a simple way to track every school you talk to.</p>
+            <h1>Earn <b>30% commission</b> on every school you win for EliteScholars</h1>
+            <p>Join the sales team. You get your own portal and a simple way to track every school you talk to, from first call to signed deal.</p>
             <ul className="sa-points">
-              <li>{tick}30% commission on every school, centre and student you bring, every time they renew</li>
-              <li>{tick}Your own partner link that tracks who you refer</li>
+              <li>{tick}30% commission on every school and tutorial centre you sign up</li>
+              <li>{tick}Message templates and call plans to help you open doors</li>
               <li>{tick}A school list, conversation log and daily call plan in one place</li>
-              <li>{tick}One account for the sales portal and your partner earnings</li>
+              <li>{tick}Daily airtime support while you work</li>
             </ul>
           </div>
           <div className="sa-card">
@@ -127,11 +127,11 @@ export default function SalesPortal() {
   }
   if (!d) return <div className="sa"><div className="sa-card sa-solo" style={{ maxWidth: 360 }}><p>Loading your portal...</p></div></div>;
 
-  const { stats, specialist, partner, leads, calls, slots, airtime, events, links, partnerBoard, options } = d;
+  const { stats, specialist, partner, leads, calls, slots, airtime, events, options } = d;
   const pending = specialist.status === 'pending';
   const leadName = Object.fromEntries(leads.map((l) => [l.id, l.school_name]));
   const pct = Math.min(100, Math.round((stats.callsToday / Math.max(1, stats.target)) * 100));
-  const tabs = [['overview', 'Overview', 'home'], ['pipeline', 'Pipeline', 'target'], ['schools', 'Schools', 'school'], ['talks', 'Conversations', 'chat'], ['plan', 'Call plan', 'clock'], ['airtime', 'Airtime', 'phone'], ['board', 'Partner board', 'users'], ['settings', 'Settings', 'cog']];
+  const tabs = [['overview', 'Overview', 'home'], ['pipeline', 'Pipeline', 'target'], ['schools', 'Schools', 'school'], ['talks', 'Conversations', 'chat'], ['plan', 'Call plan', 'clock'], ['airtime', 'Airtime', 'phone'], ['earnings', 'Earnings', 'trophy'], ['settings', 'Settings', 'cog']];
 
   return (
     <div className="sp-wrap">
@@ -149,8 +149,8 @@ export default function SalesPortal() {
             <div><small>Today's conversations</small><p>{stats.callsToday >= stats.target ? 'Target reached. Well done.' : `${stats.target - stats.callsToday} more to reach your daily target.`}</p></div>
           </div>
           <div className="sp-linkcard">
-            <small>Your partner link ({partner.rate}% recurring)</small>
-            <div className="sp-linkrow"><span>{links.student}</span><button type="button" onClick={() => { try { navigator.clipboard.writeText(links.student); setMsg('Link copied.'); } catch { setMsg('Copy failed.'); } }}>Copy</button></div>
+            <small>Your earnings ({partner.rate}% of each school you win)</small>
+            <div className="sp-linkrow"><span>{`N${(stats.earnings.pending + stats.earnings.approved).toLocaleString()} owed, N${stats.earnings.paid.toLocaleString()} paid`}</span><button type="button" onClick={() => setTab('earnings')}>View</button></div>
           </div>
         </div>
       </header>
@@ -174,7 +174,7 @@ export default function SalesPortal() {
       {tab === 'talks' && <Talks leads={leads} calls={calls} leadName={leadName} options={options} busy={busy} act={act} setD={setD} />}
       {tab === 'plan' && <Plan slots={slots} leads={leads} act={act} reload={() => load()} />}
       {tab === 'airtime' && <Airtime airtime={airtime} specialist={specialist} options={options} busy={busy} act={act} setD={setD} setTab={setTab} />}
-      {tab === 'board' && <Board partnerBoard={partnerBoard} links={links} partner={partner} setMsg={setMsg} />}
+      {tab === 'earnings' && <Earnings leads={leads} stats={stats} partner={partner} open={setOpenId} />}
       {openId && leads.find((l) => l.id === openId) && (
         <LeadDrawer lead={leads.find((l) => l.id === openId)} calls={calls} options={options} specialistName={partner.name} pending={pending} busy={busy} act={act} reload={() => load()} setD={setD} onClose={() => setOpenId('')} />
       )}
