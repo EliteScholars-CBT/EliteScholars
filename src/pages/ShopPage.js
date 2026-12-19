@@ -55,7 +55,7 @@ function Sample({ item, onClose, onBuy }) {
     let off = false;
     fetch(`/api/data?route=library/sample&id=${encodeURIComponent(item.bookId)}`).then((r) => r.json()).then((j) => {
       if (off) return;
-      if (j && j.success) setD(j); else setErr((j && j.error) || 'The sample is not available yet.');
+      if (j && j.success) setD(j); else setErr(((j && j.error) || 'The sample is not available yet.') + (j && j.detail ? ` (${j.detail}${j.at ? ' at ' + j.at : ''})` : ''));
     }).catch(() => { if (!off) setErr('Network problem. Try again.'); });
     return () => { off = true; };
   }, [item.bookId]);

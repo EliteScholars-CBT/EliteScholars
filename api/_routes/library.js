@@ -5,7 +5,7 @@
 // Book text never lives in /public: it is only ever sent here, to an account that has a
 // successful payment for the item (payments.plan = "shop:<itemId>"), or to the site owner.
 import { sendOk, sendErr, sendMethodNotAllowed, setCors } from "../_helpers/response.js";
-import { requireUser } from "../_helpers/session.js";
+import { requireUser, parseSessionToken, tokenFromRequest } from "../_helpers/session.js";
 import { rateLimitOk } from "../_helpers/guard.js";
 import { getSupabase } from "../_helpers/supabase.js";
 import { getShopCatalog } from "../_helpers/shopItems.js";
@@ -49,6 +49,7 @@ export default async function handler(req, res) {
 
   try {
     if (op === "sample") {
+      try { const p = parseSessionToken(tokenFromRequest(req)); if (p && p.email) who = String(p.email); } catch { /* public */ }
       if (!(await rateLimitOk(req, res, "booksample", 40, 3600))) return;
       const bookId = String(req.query?.id || "");
       const items = await bookItems();
