@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Overview, Schools, Talks, Plan } from '../components/SalesTabs';
 import { Airtime, Board, Settings } from '../components/SalesTabs2';
+import { Pipeline, Today, LeadDrawer, exportCsv } from '../components/SalesCRM';
 import { Ico, TOKEN_KEY, api } from '../components/salesShared';
 import '../styles/admin.css';
 import '../styles/sales.css';
 import '../styles/sales-auth.css';
+import '../styles/sales-crm.css';
 import logo from '../assets/elite-scholars-logo.png';
 
 export default function SalesPortal() {
@@ -18,6 +20,7 @@ export default function SalesPortal() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   const [blocked, setBlocked] = useState('');
+  const [openId, setOpenId] = useState('');
 
   const out = useCallback((text) => { setToken(''); setD(null); try { localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ } if (text) setErr(text); }, []);
   const load = useCallback(async (tk = token) => {
@@ -29,6 +32,7 @@ export default function SalesPortal() {
   }, [token, out]);
   useEffect(() => { document.title = 'Sales specialist portal | EliteScholars'; load(); }, [load]);
   useEffect(() => { if (d && d.specialist && d.specialist.status === 'pending') setTab((t) => (t === 'overview' ? 'settings' : t)); }, [d && d.specialist && d.specialist.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const h = document.documentElement; h.classList.add('sp-body'); document.body.classList.add('sp-body'); return () => { h.classList.remove('sp-body'); document.body.classList.remove('sp-body'); }; }, []);
   useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(''), 3500); return () => clearTimeout(t); }, [msg]);
 
   const act = async (route, body, ok) => {
@@ -127,7 +131,7 @@ export default function SalesPortal() {
   const pending = specialist.status === 'pending';
   const leadName = Object.fromEntries(leads.map((l) => [l.id, l.school_name]));
   const pct = Math.min(100, Math.round((stats.callsToday / Math.max(1, stats.target)) * 100));
-  const tabs = [['overview', 'Overview', 'home'], ['schools', 'Schools', 'school'], ['talks', 'Conversations', 'chat'], ['plan', 'Call plan', 'clock'], ['airtime', 'Airtime', 'phone'], ['board', 'Partner board', 'users'], ['settings', 'Settings', 'cog']];
+  const tabs = [['overview', 'Overview', 'home'], ['pipeline', 'Pipeline', 'target'], ['schools', 'Schools', 'school'], ['talks', 'Conversations', 'chat'], ['plan', 'Call plan', 'clock'], ['airtime', 'Airtime', 'phone'], ['board', 'Partner board', 'users'], ['settings', 'Settings', 'cog']];
 
   return (
     <div className="sp-wrap">
@@ -164,12 +168,16 @@ export default function SalesPortal() {
       {msg && <div className="sp-ok" role="status">{msg}</div>}
       {err && <div className="sp-err" role="alert">{err}</div>}
 
-      {tab === 'overview' && <Overview stats={stats} slots={slots} leads={leads} events={events} setTab={setTab} />}
-      {tab === 'schools' && <Schools leads={leads} busy={busy} act={act} reload={() => load()} options={options} setTab={setTab} />}
+      {tab === 'overview' && <><Today leads={leads} open={setOpenId} /><Overview stats={stats} slots={slots} leads={leads} events={events} setTab={setTab} /></>}
+      {tab === 'pipeline' && <Pipeline leads={leads} pending={pending} act={act} reload={() => load()} open={setOpenId} setTab={setTab} />}
+      {tab === 'schools' && <Schools leads={leads} busy={busy} act={act} reload={() => load()} options={options} setTab={setTab} open={setOpenId} exportCsv={() => exportCsv(leads)} />}
       {tab === 'talks' && <Talks leads={leads} calls={calls} leadName={leadName} options={options} busy={busy} act={act} setD={setD} />}
       {tab === 'plan' && <Plan slots={slots} leads={leads} act={act} reload={() => load()} />}
       {tab === 'airtime' && <Airtime airtime={airtime} specialist={specialist} options={options} busy={busy} act={act} setD={setD} setTab={setTab} />}
       {tab === 'board' && <Board partnerBoard={partnerBoard} links={links} partner={partner} setMsg={setMsg} />}
+      {openId && leads.find((l) => l.id === openId) && (
+        <LeadDrawer lead={leads.find((l) => l.id === openId)} calls={calls} options={options} specialistName={partner.name} pending={pending} busy={busy} act={act} reload={() => load()} setD={setD} onClose={() => setOpenId('')} />
+      )}
       {tab === 'settings' && <Settings specialist={specialist} options={options} busy={busy} act={act} setD={setD} />}
     </div>
   );
