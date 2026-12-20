@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Overview, Schools, Talks, Plan } from '../components/SalesTabs';
 import { Airtime, Earnings, Settings } from '../components/SalesTabs2';
 import { Pipeline, Today, LeadDrawer, exportCsv } from '../components/SalesCRM';
+import { GuideHost, GuideMenu, Checklist } from '../components/SalesGuide';
 import { Ico, TOKEN_KEY, api } from '../components/salesShared';
 import '../styles/admin.css';
 import '../styles/sales.css';
@@ -139,6 +140,7 @@ export default function SalesPortal() {
         <div className="sp-hero-top">
           <div><small>Sales specialist</small><h1>{partner.name}</h1></div>
           <div className="sp-hero-actions">
+            <GuideMenu email={partner.email} onGo={setTab} />
             <button type="button" className="ghost" onClick={() => load()}>Refresh</button>
             <button type="button" className="ghost" onClick={() => out('')}>Sign out</button>
           </div>
@@ -168,7 +170,7 @@ export default function SalesPortal() {
       {msg && <div className="sp-ok" role="status">{msg}</div>}
       {err && <div className="sp-err" role="alert">{err}</div>}
 
-      {tab === 'overview' && <><Today leads={leads} open={setOpenId} /><Overview stats={stats} slots={slots} leads={leads} events={events} setTab={setTab} /></>}
+      {tab === 'overview' && <><Checklist specialist={specialist} leads={leads} calls={calls} setTab={setTab} /><Today leads={leads} open={setOpenId} /><Overview stats={stats} slots={slots} leads={leads} events={events} setTab={setTab} /></>}
       {tab === 'pipeline' && <Pipeline leads={leads} pending={pending} act={act} reload={() => load()} open={setOpenId} setTab={setTab} />}
       {tab === 'schools' && <Schools leads={leads} busy={busy} act={act} reload={() => load()} options={options} setTab={setTab} open={setOpenId} exportCsv={() => exportCsv(leads)} />}
       {tab === 'talks' && <Talks leads={leads} calls={calls} leadName={leadName} options={options} busy={busy} act={act} setD={setD} />}
@@ -178,6 +180,7 @@ export default function SalesPortal() {
       {openId && leads.find((l) => l.id === openId) && (
         <LeadDrawer lead={leads.find((l) => l.id === openId)} calls={calls} options={options} specialistName={partner.name} pending={pending} busy={busy} act={act} reload={() => load()} setD={setD} onClose={() => setOpenId('')} />
       )}
+      <GuideHost tab={tab} drawer={!!openId} email={partner.email} />
       {tab === 'settings' && <Settings specialist={specialist} options={options} busy={busy} act={act} setD={setD} />}
     </div>
   );
