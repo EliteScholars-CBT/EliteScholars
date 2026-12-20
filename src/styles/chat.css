@@ -1,4 +1,4 @@
-.sc-wrap { position: fixed; inset: 0; z-index: 8800; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg, #F5F3FF); color: var(--text-primary, #111827); }
+.sc-wrap { position: fixed; inset: 0; z-index: 8800; display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--bg-primary, #F5F3FF); color: var(--text-primary, #111827); }
 .sc-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: linear-gradient(135deg, #4C1D95, #7C3AED); color: #fff; }
 .sc-head b { display: block; font-size: 16px; } .sc-head small { font-size: 11px; opacity: .8; }
 .sc-back { border: 0; background: rgba(255,255,255,.18); color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 24px; line-height: 1; cursor: pointer; }
@@ -103,3 +103,36 @@
   .sc-pic { max-width: 320px; }
   .sc-list { padding: 18px 22px; }
 }
+
+/* sticker sound button and the daily message counter */
+.sc-snd { margin-left: auto; display: grid; place-items: center; font-size: 0; position: relative; }
+.sc-snd.off { opacity: .6; }
+.sc-snd.off::after { content: ''; position: absolute; width: 22px; height: 2px; background: #fff; transform: rotate(-45deg); border-radius: 2px; }
+.sc-left { text-align: center; font-size: 12px; font-weight: 800; padding: 6px 12px; color: #B45309; background: rgba(245,158,11,.14); }
+
+/* dark mode: the chat page, bubbles, pickers and sheets follow the app theme */
+body.dark-mode .sc-wrap { background: var(--bg-primary, #0a0015); color: var(--text-primary, #F3F4F6); }
+body.dark-mode .sc-bub { background: #241055; color: var(--text-primary, #F3F4F6); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+body.dark-mode .sc-msg.mine .sc-bub { background: linear-gradient(135deg, #6D28D9, #8B5CF6); color: #fff; }
+body.dark-mode .sc-bub.stk, body.dark-mode .sc-msg.mine .sc-bub.stk { background: transparent; box-shadow: none; }
+body.dark-mode .sc-who, body.dark-mode .sc-pins-txt b { color: #C4B5FD; }
+body.dark-mode .sc-tray, body.dark-mode .sc-bar, body.dark-mode .sc-pins, body.dark-mode .sc-sheet, body.dark-mode .stp { background: var(--card-bg, #1B0A47); border-color: rgba(167,139,250,.22); }
+body.dark-mode .sc-in { border-color: rgba(167,139,250,.35); color: var(--text-primary, #F3F4F6); background: rgba(255,255,255,.04); }
+body.dark-mode .sc-in::placeholder { color: #9CA3AF; }
+body.dark-mode .sc-ic, body.dark-mode .sc-tray button { background: rgba(167,139,250,.16); color: #C4B5FD; }
+body.dark-mode .sc-rx button { background: #241055; border-color: rgba(167,139,250,.35); }
+body.dark-mode .sc-older { background: rgba(167,139,250,.18); color: #DDD6FE; }
+body.dark-mode .sc-editing { background: rgba(167,139,250,.14); color: #DDD6FE; }
+body.dark-mode .sc-sheet-act button { color: var(--text-primary, #F3F4F6); }
+body.dark-mode .sc-sheet-act button.danger { color: #F87171; }
+body.dark-mode .sc-empty { color: #9CA3AF; }
+body.dark-mode .sc-pic.wait { background: rgba(167,139,250,.14); color: #DDD6FE; }
+body.dark-mode .sc-left { color: #FCD34D; background: rgba(245,158,11,.16); }
+body.dark-mode .vn-play { background: rgba(167,139,250,.2); color: #DDD6FE; }
+body.dark-mode .vn-wave i { background: rgba(167,139,250,.35); } body.dark-mode .vn-wave i.on { background: #DDD6FE; }
+body.dark-mode .vn.mine .vn-wave i { background: rgba(255,255,255,.4); } body.dark-mode .vn.mine .vn-wave i.on { background: #fff; }
+body.dark-mode .sc-rec { background: rgba(248,113,113,.14); color: #FCA5A5; }
+
+.vn-fail { flex-basis: 100%; font-size: 11px; font-weight: 700; color: #DC2626; }
+.vn { flex-wrap: wrap; }
+body.dark-mode .vn-fail { color: #FCA5A5; }

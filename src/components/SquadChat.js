@@ -13,6 +13,7 @@ import Icon from './Icon';
 import { fetchMedia } from '../utils/media';
 import VoicePlayer from './VoiceNote';
 import { startRecording, voiceSupported } from '../utils/voice';
+import { playStickerSound, unlockAudio, soundOn, setSoundOn } from '../utils/stickerSound';
 import '../styles/chat.css';
 
 async function call(path, body) {
@@ -59,6 +60,7 @@ function Bubble({ m, onLong, onOpenImg, onReact, flash }) {
       {!m.mine && <div className="sc-who">{m.author}{m.elite && <EliteBadge inline size={12} />}</div>}
       <div className={`sc-bub ${sticker ? 'stk' : ''} ${m.kind === 'image' && !voice ? 'img' : ''} ${voice ? 'vnb' : ''}`}
         onPointerDown={down} onPointerMove={move} onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel}
+        onClick={() => { if (sticker && !m.temp && !fired.current) playStickerSound(m.text); }}
         onContextMenu={(e) => { e.preventDefault(); if (!m.temp) onLong(m); }}
         onClickCapture={(e) => { if (fired.current) { e.stopPropagation(); e.preventDefault(); fired.current = false; } }}>
         {m.kind === 'image' && !voice && <Pic id={m.media_id} onOpen={onOpenImg} />}
@@ -88,6 +90,10 @@ export default function SquadChat({ squadId, squadName, isOwner, onClose }) {
   const [viewer, setViewer] = useState('');
   const [editing, setEditing] = useState(null);
   const [flashId, setFlashId] = useState('');
+  const [sound, setSound] = useState(soundOn);
+  const [left, setLeft] = useState(null);
+  const heard = useRef(new Set());
+  const held = useRef(false);
   const cursor = useRef('');
   const box = useRef(null);
   const input = useRef(null);
@@ -137,8 +143,14 @@ export default function SquadChat({ squadId, squadName, isOwner, onClose }) {
     if (!r.ok) { if (first) setErr(r.error); return; }
     setErr('');
     const list = r.data.messages || [];
-    if (first) { setMsgs(list); cursor.current = maxStamp(list, '') || r.data.now; setHasMore(!!r.data.hasMore); }
-    else if (list.length) { merge(list); cursor.current = maxStamp(list, cursor.current); }
+    if (first) { setMsgs(list); cursor.current = maxStamp(list, '') || r.data.now; setHasMore(!!r.data.hasMore); list.forEach((x) => heard.current.add(x.id)); }
+    else if (list.length) {
+      merge(list); cursor.current = maxStamp(list, cursor.current);
+      // a sticker from a squadmate plays its sound once, when it arrives
+      const fresh = list.filter((x) => !x.mine && x.kind === 'sticker' && !heard.current.has(x.id) && Date.now() - new Date(x.created_at).getTime() < 60000);
+      list.forEach((x) => heard.current.add(x.id));
+      if (fresh.length) playStickerSound(fresh[fresh.length - 1].text);
+    }
     applyMeta(r.data);
   }, [merge, applyMeta, squadId]);
 
@@ -187,6 +199,8 @@ export default function SquadChat({ squadId, squadName, isOwner, onClose }) {
     const r = await call('squads/chat-send', { ...payload, squadId });
     setSending(false);
     if (!r.ok) { setMsgs((c) => c.filter((x) => x.id !== temp.id)); setErr(r.error); return false; }
+    if (typeof r.data.left === 'number') setLeft(r.data.left);
+    if (r.data.message && r.data.message.id) heard.current.add(r.data.message.id);
     // swap my placeholder for the saved message; the poll cursor is NOT moved, so nothing others sent meanwhile is skipped
     setMsgs((c) => { const real = { ...r.data.message, reactions: {}, my_reaction: null }; return c.some((x) => x.id === real.id) ? c.filter((x) => x.id !== temp.id) : c.map((x) => (x.id === temp.id ? real : x)); });
     return true;
@@ -208,10 +222,14 @@ export default function SquadChat({ squadId, squadName, isOwner, onClose }) {
   };
   const holdStart = async (e) => {
     if (rec || draft || sending) return;
+    unlockAudio();
+    held.current = true;
     setErr(''); startX.current = e.clientX;
     try { e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     try {
       const r = await startRecording((secs) => setRec((c) => (c ? { ...c, secs } : c)), () => holdEnd());
+      // the first time, the phone asks for the microphone and the finger is usually lifted by then: don't record on, just say it is ready
+      if (!held.current) { r.cancel(); setErr('Microphone is ready. Press and hold the mic button to record.'); return; }
       recRef.current = r; setRec({ secs: 0, cancelling: false });
       try { navigator.vibrate && navigator.vibrate(15); } catch { /* ignore */ }
     } catch { setErr('Allow microphone access to send voice notes.'); }
@@ -219,6 +237,7 @@ export default function SquadChat({ squadId, squadName, isOwner, onClose }) {
   const cancelling = useRef(false);
   const holdMove = (e) => { if (!recRef.current) return; const c = startX.current - e.clientX > 90; cancelling.current = c; setRec((x) => (x ? { ...x, cancelling: c } : x)); };
   const holdEnd = async () => {
+    held.current = false;
     const r = recRef.current; if (!r) return;
     recRef.current = null; setRec(null);
     if (cancelling.current) { cancelling.current = false; r.cancel(); return; }
@@ -232,7 +251,8 @@ export default function SquadChat({ squadId, squadName, isOwner, onClose }) {
   };
   useEffect(() => () => { if (recRef.current) { recRef.current.cancel(); recRef.current = null; } }, []);
 
-  const sendSticker = (s) => { setTray(false); send({ sticker: s }, { kind: 'sticker', text: s }); };
+  const sendSticker = (s) => { setTray(false); playStickerSound(s); send({ sticker: s }, { kind: 'sticker', text: s }); };
+  const toggleSound = () => { const n = !sound; setSound(n); setSoundOn(n); if (n) playStickerSound('st:es-win'); };
   const sendImage = async (url) => {
     const isPhoto = !(studio && studio.blank);
     if (!isPhoto) saveMine(url);
@@ -310,7 +330,7 @@ export default function SquadChat({ squadId, squadName, isOwner, onClose }) {
   const pinPic = !!pin && pin.kind === 'image' && !pinVoice;
 
   return createPortal(
-    <div className="sc-wrap" role="dialog" aria-label="Squad chat">
+    <div className="sc-wrap" role="dialog" aria-label="Squad chat" onPointerDown={unlockAudio}>
       <div className="sc-head">
         <button className="sc-back" onClick={onClose} aria-label="Back">‹</button>
         <div>
@@ -319,6 +339,7 @@ export default function SquadChat({ squadId, squadName, isOwner, onClose }) {
             ? <div className="sc-sub sc-typing">{typingTxt}<i /><i /><i /></div>
             : <div className="sc-sub">{online > 0 && <span className="sc-dot" />}{total ? `${online} online · ${total} member${total === 1 ? '' : 's'}` : 'Squad chat'}</div>}
         </div>
+        <button type="button" className={`sc-back sc-snd ${sound ? '' : 'off'}`} onClick={toggleSound} aria-label={sound ? 'Turn sticker sounds off' : 'Turn sticker sounds on'} title={sound ? 'Sticker sounds on' : 'Sticker sounds off'}><Icon name="volume" size={19} /></button>
       </div>
       {pin && (
         <div className="sc-pins" onClick={tapPin} role="button" tabIndex={0}>
@@ -340,6 +361,7 @@ export default function SquadChat({ squadId, squadName, isOwner, onClose }) {
       {editing && <div className="sc-editing"><span>Editing message</span><button type="button" onClick={() => { setEditing(null); setText(''); }}>Cancel</button></div>}
       {tray === 'stickers' && <StickerPicker mode="stickers" onSticker={sendSticker} onMine={(u) => { setTray(false); send({ image: u }, { kind: 'image', text: '', media_id: null, _local: u }); }} onCreate={() => { setTray(false); setStudio({ blank: true, mine: true }); }} />}
       {tray === 'emoji' && <EmojiPicker onPick={insertEmoji} />}
+      {left !== null && left <= 50 && <div className="sc-left">{left > 0 ? `${left} message${left === 1 ? '' : 's'} left today` : 'You have used your 500 messages for today'}</div>}
       <div className="sc-bar">
         {rec ? (
           <div className={`sc-rec ${rec.cancelling ? 'cancel' : ''}`}>
