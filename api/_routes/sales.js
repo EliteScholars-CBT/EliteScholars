@@ -1,5 +1,5 @@
 // Sales Specialist portal API: /api/data?route=sales/<op>   (signed in with the partner token; a pending portal can be viewed and its profile completed, the rest needs activation)
-//   me             everything the portal shows: profile, schools, calls, call plan, airtime, analytics, earnings
+//   me             everything the portal shows: profile, schools, calls, call plan, airtime, analytics, earnings, saved bank (masked)
 //   lead-save      add or update one school (POST {id?, ...fields, deal_value?}); a won school with a deal value creates a pending commission
 //   lead-bulk      save many rows from the spreadsheet or a paste (POST {rows:[...]}); rows with an id update, others are added
 //   lead-delete    remove a school (POST {id})
@@ -9,7 +9,7 @@
 //   airtime        ask for airtime (POST {amount, reason})
 import { sendOk, sendErr, sendMethodNotAllowed, setCors, readBody } from "../_helpers/response.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
-import { partnerIdFromToken, getSettings, effectiveRate } from "../_helpers/partners.js";
+import { partnerIdFromToken, getSettings, effectiveRate, decryptText, maskAccount } from "../_helpers/partners.js";
 import { checkRateLimit } from "../_helpers/rateLimit.js";
 import { notifyAdmin } from "../_helpers/mail.js";
 
@@ -98,7 +98,7 @@ export async function portalData(sp, p) {
   const earnings = { pending: sumBy("pending"), approved: sumBy("approved"), paid: sumBy("paid"), needsValue: wonLeads.filter((l) => !(Number(l.deal_value) > 0)).length, dealValue: wonLeads.reduce((n, l) => n + Number(l.deal_value || 0), 0) };
   return {
     specialist: { id: sp.id, status: sp.status, airtimePhone: sp.airtime_phone || "", airtimeNetwork: sp.airtime_network || "", dailyTarget: sp.daily_target || 20, activatedAt: sp.activated_at },
-    partner: { name: p.full_name, email: p.email, code: p.referral_code, rate: effectiveRate(p, settings) },
+    partner: { name: p.full_name, email: p.email, code: p.referral_code, rate: effectiveRate(p, settings), bank: { bankName: p.bank_name || "", accountName: p.account_name || "", accountMasked: maskAccount(decryptText(p.account_number_enc)), saved: !!p.account_number_enc } },
     leads: L, calls: C, slots: S, airtime: A, events: evs.data || [],
     stats: {
       schools: L.length, calls: C.length, callsToday, target: sp.daily_target || 20, connectRate: C.length ? Math.round((conn / C.length) * 100) : 0,
