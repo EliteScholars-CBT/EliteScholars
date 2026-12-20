@@ -98,7 +98,6 @@ root.render(
           <Route path="/hire/:slug" element={<HireApply />} />
           <Route path="/partner" element={<Partner />} />
           <Route path="/sales-specialist" element={<SalesPortal />} />
-          <Route path="/sales" element={<SalesPortal />} />
 
           {/* Old top-level links kept alive so nothing already shared or
               indexed 404s. */}

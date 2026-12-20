@@ -61,7 +61,7 @@ export default function AdminSales({ token, onAuthFail }) {
               <button type="button" className="sp-btn" disabled={busy || !c.hasAccount} onClick={() => run('activate', { applicationId: c.applicationId }, `Portal activated for ${c.name}.`)}>Activate portal</button>
             </div>
           ))}
-          <p className="sp-hint">Activating gives them the portal at /sales-specialist, sets their commission to 30% recurring and emails them.</p>
+          <p className="sp-hint">Activating gives them the portal at /sales-specialist, sets their commission to 30% of each school they win and emails them.</p>
         </div>
       )}
 
