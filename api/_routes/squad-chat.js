@@ -218,7 +218,7 @@ export default async function handler(req, res) {
       }
     } catch (e) { console.warn("[chat] push", e?.message); }
 
-    return sendOk(res, { message: { id: data.id, kind, text: body, media_id: mediaId, created_at: data.created_at, author: "You", mine: true } });
+    return sendOk(res, { left: Math.max(0, DAILY_CHAT_LIMIT - (sentCount + 1)), message: { id: data.id, kind, text: body, media_id: mediaId, created_at: data.created_at, author: "You", mine: true } });
   }
 
   if (op === "delete") {
