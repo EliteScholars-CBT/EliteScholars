@@ -1,0 +1,25 @@
+/* Simpler sales portal: five main tabs, a switch inside tabs that have two views, one "do this next" card. */
+.sp-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;overflow:visible}
+.sp-nav button{flex:none;justify-content:center;padding:10px 6px;font-size:.86rem;min-width:0}
+.sp-nav.sp-nav-lite{margin-top:0}
+.sp-sub{display:inline-flex;gap:4px;padding:4px;margin:2px 0 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.sp-sub button{border:0;background:transparent;color:var(--mut);font:inherit;font-weight:700;font-size:.84rem;padding:8px 16px;border-radius:10px;cursor:pointer}
+.sp-sub button.on{background:rgba(139,92,246,.22);color:#fff}
+.sp-next{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;padding:18px;border-radius:18px;background:linear-gradient(135deg,rgba(124,58,237,.28),rgba(245,180,0,.14));border:1px solid rgba(167,139,250,.4)}
+.sp-next small{display:block;color:#fbbf24;font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.sp-next h2{margin:0 0 3px;font-size:1.15rem;color:#fff}
+.sp-next p{margin:0;color:var(--mut);font-size:.9rem;max-width:46ch}
+.sp-next button{border:0;border-radius:12px;padding:12px 20px;font:inherit;font-weight:800;cursor:pointer;background:#fbbf24;color:#2e1065}
+.sp-more{margin:14px 0}
+.sp-more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:#fff;font-weight:700;font-size:.92rem}
+.sp-more>summary::-webkit-details-marker{display:none}
+.sp-more>summary span{color:var(--mut);font-weight:600;font-size:.8rem}
+.sp-more[open]>summary{margin-bottom:12px}
+.sp-hero.compact{padding:14px 18px}
+.sp-hero.compact .sp-hero-top h1{font-size:1.2rem}
+@media (max-width:640px){
+  .sp-nav{gap:4px}
+  .sp-nav button{flex-direction:column;gap:4px;font-size:.72rem;padding:9px 2px;border-radius:12px}
+  .sp-next{padding:16px}.sp-next button{width:100%}
+  .sp-sub{display:flex}.sp-sub button{flex:1;padding:9px 6px}
+}

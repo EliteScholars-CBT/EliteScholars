@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Overview, Schools, Talks, Plan } from '../components/SalesTabs';
+import { Schools, Talks, Plan } from '../components/SalesTabs';
 import { Airtime, Earnings, Settings } from '../components/SalesTabs2';
-import { Pipeline, Today, LeadDrawer, exportCsv } from '../components/SalesCRM';
-import { GuideHost, GuideMenu, Checklist } from '../components/SalesGuide';
+import { Pipeline, LeadDrawer, exportCsv } from '../components/SalesCRM';
+import SalesHome from '../components/SalesHome';
+import { GuideHost, GuideMenu } from '../components/SalesGuide';
 import { Ico, TOKEN_KEY, api } from '../components/salesShared';
 import '../styles/admin.css';
 import '../styles/sales.css';
 import '../styles/sales-auth.css';
 import '../styles/sales-crm.css';
+import '../styles/sales-simple.css';
 import logo from '../assets/elite-scholars-logo.png';
 
 export default function SalesPortal() {
@@ -128,15 +130,23 @@ export default function SalesPortal() {
   }
   if (!d) return <div className="sa"><div className="sa-card sa-solo" style={{ maxWidth: 360 }}><p>Loading your portal...</p></div></div>;
 
-  const { stats, specialist, partner, leads, calls, slots, airtime, events, options } = d;
+  const { stats, specialist, partner, leads, calls, slots, airtime, options } = d;
   const pending = specialist.status === 'pending';
   const leadName = Object.fromEntries(leads.map((l) => [l.id, l.school_name]));
   const pct = Math.min(100, Math.round((stats.callsToday / Math.max(1, stats.target)) * 100));
-  const tabs = [['overview', 'Overview', 'home'], ['pipeline', 'Pipeline', 'target'], ['schools', 'Schools', 'school'], ['talks', 'Conversations', 'chat'], ['plan', 'Call plan', 'clock'], ['airtime', 'Airtime', 'phone'], ['earnings', 'Earnings', 'trophy'], ['settings', 'Settings', 'cog']];
+  // Five main tabs. Tabs with two views get a small switch underneath. `tab` still holds the exact view, so guides and shortcuts keep working.
+  const groups = [
+    { k: 'home', l: 'Home', i: 'home', views: [['overview', 'Home']] },
+    { k: 'schools', l: 'Schools', i: 'school', views: [['pipeline', 'Board'], ['schools', 'Spreadsheet']] },
+    { k: 'calls', l: 'Calls', i: 'chat', views: [['talks', 'Conversations'], ['plan', 'Call times']] },
+    { k: 'money', l: 'Money', i: 'trophy', views: [['earnings', 'Commission'], ['airtime', 'Airtime']] },
+    { k: 'settings', l: 'Settings', i: 'cog', views: [['settings', 'Settings']] },
+  ];
+  const group = groups.find((g) => g.views.some(([v]) => v === tab)) || groups[0];
 
   return (
     <div className="sp-wrap">
-      <header className="sp-hero">
+      <header className={`sp-hero${tab === 'overview' ? '' : ' compact'}`}>
         <div className="sp-hero-top">
           <div><small>Sales specialist</small><h1>{partner.name}</h1></div>
           <div className="sp-hero-actions">
@@ -145,7 +155,7 @@ export default function SalesPortal() {
             <button type="button" className="ghost" onClick={() => out('')}>Sign out</button>
           </div>
         </div>
-        <div className="sp-hero-grid">
+        {tab === 'overview' && <div className="sp-hero-grid">
           <div className="sp-ring-card">
             <div className="sp-ring" style={{ '--p': pct }}><b>{stats.callsToday}</b><span>of {stats.target}</span></div>
             <div><small>Today's conversations</small><p>{stats.callsToday >= stats.target ? 'Target reached. Well done.' : `${stats.target - stats.callsToday} more to reach your daily target.`}</p></div>
@@ -154,7 +164,7 @@ export default function SalesPortal() {
             <small>Your earnings ({partner.rate}% of each school you win)</small>
             <div className="sp-linkrow"><span>{`N${(stats.earnings.pending + stats.earnings.approved).toLocaleString()} owed, N${stats.earnings.paid.toLocaleString()} paid`}</span><button type="button" onClick={() => setTab('earnings')}>View</button></div>
           </div>
-        </div>
+        </div>}
       </header>
 
       {pending && (
@@ -165,12 +175,17 @@ export default function SalesPortal() {
         </div>
       )}
       <nav className="sp-nav" aria-label="Portal sections">
-        {tabs.map(([k, l, i]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Ico n={i} size={16} />{l}</button>)}
+        {groups.map((g) => <button key={g.k} type="button" className={group.k === g.k ? 'on' : ''} onClick={() => setTab(g.views[0][0])}><Ico n={g.i} size={16} />{g.l}</button>)}
       </nav>
+      {group.views.length > 1 && (
+        <div className="sp-sub" role="tablist" aria-label={`${group.l} views`}>
+          {group.views.map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={tab === v} className={tab === v ? 'on' : ''} onClick={() => setTab(v)}>{l}</button>)}
+        </div>
+      )}
       {msg && <div className="sp-ok" role="status">{msg}</div>}
       {err && <div className="sp-err" role="alert">{err}</div>}
 
-      {tab === 'overview' && <><Checklist specialist={specialist} partner={partner} leads={leads} calls={calls} setTab={setTab} /><Today leads={leads} open={setOpenId} /><Overview stats={stats} slots={slots} leads={leads} events={events} setTab={setTab} /></>}
+      {tab === 'overview' && <SalesHome d={d} pending={pending} setTab={setTab} open={setOpenId} />}
       {tab === 'pipeline' && <Pipeline leads={leads} pending={pending} act={act} reload={() => load()} open={setOpenId} setTab={setTab} />}
       {tab === 'schools' && <Schools leads={leads} busy={busy} act={act} reload={() => load()} options={options} setTab={setTab} open={setOpenId} exportCsv={() => exportCsv(leads)} />}
       {tab === 'talks' && <Talks leads={leads} calls={calls} leadName={leadName} options={options} busy={busy} act={act} setD={setD} />}

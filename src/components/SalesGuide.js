@@ -9,10 +9,10 @@ const SUPPORT_EMAIL = 'elitescholars.site@gmail.com';
 
 export const GUIDES = [
   { id: 'start', tab: 'overview', icon: 'home', title: 'Your portal in one minute', steps: [
-    'Overview shows today\'s conversations against your daily target, the schools that need a follow-up, and your next call times.',
-    'Pipeline is a board of your schools by stage. Schools sheet is your full list. Conversations is where you record every call or chat.',
-    'Earnings shows your commission on schools you win. Airtime is where you ask for call credit.',
-    'Start with the Getting started list on Overview. Tick every item and you know the whole portal.',
+    'The portal has five tabs: Home, Schools, Calls, Money and Settings. Some tabs have a small switch underneath for a second view.',
+    'Home tells you what to do next, then shows today\'s follow-ups and your key numbers.',
+    'Schools holds your Board (schools by stage) and your Spreadsheet. Calls is where you record conversations and see call times.',
+    'Money shows your commission and lets you ask for airtime. Start with the Getting started list on Home.',
   ] },
   { id: 'schools', tab: 'schools', icon: 'school', title: 'Add and manage your schools', steps: [
     'Press Add row and type the school name, contact person, phone, city and number of students.',
