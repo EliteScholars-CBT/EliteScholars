@@ -170,7 +170,7 @@ export default function SalesPortal() {
       {msg && <div className="sp-ok" role="status">{msg}</div>}
       {err && <div className="sp-err" role="alert">{err}</div>}
 
-      {tab === 'overview' && <><Checklist specialist={specialist} leads={leads} calls={calls} setTab={setTab} /><Today leads={leads} open={setOpenId} /><Overview stats={stats} slots={slots} leads={leads} events={events} setTab={setTab} /></>}
+      {tab === 'overview' && <><Checklist specialist={specialist} partner={partner} leads={leads} calls={calls} setTab={setTab} /><Today leads={leads} open={setOpenId} /><Overview stats={stats} slots={slots} leads={leads} events={events} setTab={setTab} /></>}
       {tab === 'pipeline' && <Pipeline leads={leads} pending={pending} act={act} reload={() => load()} open={setOpenId} setTab={setTab} />}
       {tab === 'schools' && <Schools leads={leads} busy={busy} act={act} reload={() => load()} options={options} setTab={setTab} open={setOpenId} exportCsv={() => exportCsv(leads)} />}
       {tab === 'talks' && <Talks leads={leads} calls={calls} leadName={leadName} options={options} busy={busy} act={act} setD={setD} />}
@@ -181,7 +181,7 @@ export default function SalesPortal() {
         <LeadDrawer lead={leads.find((l) => l.id === openId)} calls={calls} options={options} specialistName={partner.name} pending={pending} busy={busy} act={act} reload={() => load()} setD={setD} onClose={() => setOpenId('')} />
       )}
       <GuideHost tab={tab} drawer={!!openId} email={partner.email} />
-      {tab === 'settings' && <Settings specialist={specialist} options={options} busy={busy} act={act} setD={setD} />}
+      {tab === 'settings' && <Settings specialist={specialist} partner={partner} options={options} busy={busy} act={act} setD={setD} reload={() => load()} />}
     </div>
   );
 }
