@@ -7,7 +7,7 @@
 //   slot-save      give a specialist a time to call a school (POST {specialistId, startsAt, leadId?, durationMin?, note?})
 //   slot-delete    remove a call time (POST {id})
 //   lead-assign    add schools for a specialist, or move one (POST {specialistId, rows:[...]} or {leadId, specialistId})
-//   deals          every won school with its deal value and commission (GET)
+//   deals          every won school with its deal value, commission and the specialist's bank (GET)
 //   deal-action    approve, mark paid or reject a commission (POST {id, action})
 //   airtime-action approve, mark sent or decline an airtime request (POST {id, action, note})
 import { sendOk, sendErr, sendMethodNotAllowed, setCors, readBody } from "../_helpers/response.js";
@@ -16,6 +16,7 @@ import { adminFromToken } from "./admin.js";
 import { sendMail } from "../_helpers/mail.js";
 import { isSalesJob } from "../_helpers/hiring.js";
 import { logSales, LEAD_STATUS } from "./sales.js";
+import { decryptText } from "../_helpers/partners.js";
 
 export const SALES_RATE = 30;
 const D = 86400000, H = 3600000;
@@ -110,9 +111,10 @@ export default async function handler(req, res) {
     if (op === "deals") {
       const { data: rows } = await sb.from("sales_leads").select("id,specialist_id,school_name,city,deal_value,commission_amount,commission_status,won_at,commission_paid_at,status").eq("status", "won").order("won_at", { ascending: false, nullsFirst: false }).limit(1000);
       const ids = [...new Set((rows || []).map((r) => r.specialist_id))];
-      const { data: sps } = ids.length ? await sb.from("sales_specialists").select("id, partners(full_name,email)").in("id", ids) : { data: [] };
+      const { data: sps } = ids.length ? await sb.from("sales_specialists").select("id, partners(full_name,email,bank_name,account_name,account_number_enc)").in("id", ids) : { data: [] };
       const who2 = Object.fromEntries((sps || []).map((x) => [x.id, x.partners?.full_name || x.partners?.email || ""]));
-      const deals = (rows || []).map((r) => ({ ...r, specialist: who2[r.specialist_id] || "" }));
+      const bankOf = Object.fromEntries((sps || []).map((x) => [x.id, x.partners && x.partners.account_number_enc ? { bankName: x.partners.bank_name || "", accountName: x.partners.account_name || "", accountNumber: decryptText(x.partners.account_number_enc) } : null]));
+      const deals = (rows || []).map((r) => ({ ...r, specialist: who2[r.specialist_id] || "", bank: bankOf[r.specialist_id] || null }));
       const sum = (st) => deals.filter((d) => d.commission_status === st).reduce((n, d) => n + Number(d.commission_amount || 0), 0);
       return sendOk(res, { deals, totals: { pending: sum("pending"), approved: sum("approved"), paid: sum("paid") } });
     }
