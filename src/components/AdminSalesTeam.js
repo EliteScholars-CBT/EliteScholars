@@ -73,7 +73,7 @@ function Deals({ token, onAuthFail }) {
         {msg && <div className="sp-ok" role="status">{msg}</div>}
         {rows.map((x) => (
           <div className="sp-row" key={x.id}>
-            <div><b>{x.school_name}</b><small>{x.specialist} - deal {fmtNaira(x.deal_value)} - commission {fmtNaira(x.commission_amount || 0)} - {x.commission_status || 'no status'}{x.won_at ? ` - won ${when(x.won_at)}` : ''}</small></div>
+            <div><b>{x.school_name}</b><small>{x.specialist} - deal {fmtNaira(x.deal_value)} - commission {fmtNaira(x.commission_amount || 0)} - {x.commission_status || 'no status'}{x.won_at ? ` - won ${when(x.won_at)}` : ''}</small>{x.commission_status === 'approved' && <small>{x.bank ? `Pay to: ${x.bank.bankName}, ${x.bank.accountName}, ${x.bank.accountNumber}` : 'No bank details saved yet. Ask them to add them in Settings.'}</small>}</div>
             <div style={{ display: 'flex', gap: 6 }}>
               {x.commission_status === 'pending' && <button type="button" className="sp-btn" disabled={busy === x.id} onClick={() => act(x, 'approve')}>Approve</button>}
               {['pending', 'approved'].includes(x.commission_status) && <button type="button" className="sp-btn ghost" disabled={busy === x.id} onClick={() => act(x, 'paid')}>Mark paid</button>}

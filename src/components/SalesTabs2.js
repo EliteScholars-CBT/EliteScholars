@@ -66,17 +66,48 @@ export function Earnings({ leads, stats, partner, open }) {
   );
 }
 
-export function Settings({ specialist, options, busy, act, setD }) {
+export function Settings({ specialist, partner, options, busy, act, setD, reload }) {
   const [f, setF] = useState({ airtimePhone: specialist.airtimePhone, airtimeNetwork: specialist.airtimeNetwork, dailyTarget: specialist.dailyTarget });
+  const bank = (partner && partner.bank) || {};
+  const [b, setB] = useState({ bankName: bank.bankName || '', accountName: bank.accountName || '', accountNumber: '' });
+  const [editBank, setEditBank] = useState(!bank.saved);
   const submit = async (e) => { e.preventDefault(); const r = await act('sales/profile', f, 'Settings saved.'); if (r) setD(r); };
+  const saveBank = async (e) => {
+    e.preventDefault();
+    const r = await act('partner/bank', b, 'Bank details saved.');
+    if (r) { setB({ ...b, accountNumber: '' }); setEditBank(false); if (reload) reload(); }
+  };
   return (
-    <form className="sp-card sp-form narrow" onSubmit={submit}>
-      <h2>Settings</h2>
-      <label>Phone number for airtime<input value={f.airtimePhone} onChange={(e) => setF({ ...f, airtimePhone: e.target.value })} placeholder="08031234567" inputMode="tel" /></label>
-      <label>Network<select value={f.airtimeNetwork || ''} onChange={(e) => setF({ ...f, airtimeNetwork: e.target.value })}><option value="">Choose network</option>{options.networks.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-      <label>Daily conversation target<input type="number" min="1" max="200" value={f.dailyTarget} onChange={(e) => setF({ ...f, dailyTarget: e.target.value })} /></label>
-      <p className="sp-note">Keep this number correct. Airtime is only sent to the number saved here.</p>
-      <button type="submit" className="sp-btn" disabled={busy}>Save settings</button>
-    </form>
+    <div className="sp-two">
+      <form className="sp-card sp-form narrow" onSubmit={submit}>
+        <h2>Settings</h2>
+        <label>Phone number for airtime<input value={f.airtimePhone} onChange={(e) => setF({ ...f, airtimePhone: e.target.value })} placeholder="08031234567" inputMode="tel" /></label>
+        <label>Network<select value={f.airtimeNetwork || ''} onChange={(e) => setF({ ...f, airtimeNetwork: e.target.value })}><option value="">Choose network</option>{options.networks.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+        <label>Daily conversation target<input type="number" min="1" max="200" value={f.dailyTarget} onChange={(e) => setF({ ...f, dailyTarget: e.target.value })} /></label>
+        <p className="sp-note">Keep this number correct. Airtime is only sent to the number saved here.</p>
+        <button type="submit" className="sp-btn" disabled={busy}>Save settings</button>
+      </form>
+      <form className="sp-card sp-form narrow" onSubmit={saveBank}>
+        <h2>Bank details for your commission</h2>
+        {bank.saved && !editBank ? (
+          <>
+            <p className="sp-note">Your commission is paid to this account.</p>
+            <div className="sp-row"><div><b>{bank.bankName}</b><small>{bank.accountName} - {bank.accountMasked}</small></div><span className="sp-badge">Saved</span></div>
+            <button type="button" className="sp-btn ghost" onClick={() => setEditBank(true)}>Change bank details</button>
+          </>
+        ) : (
+          <>
+            <label>Bank name<input value={b.bankName} onChange={(e) => setB({ ...b, bankName: e.target.value })} placeholder="e.g. GTBank" required /></label>
+            <label>Account name<input value={b.accountName} onChange={(e) => setB({ ...b, accountName: e.target.value })} placeholder="Name on the account" required /></label>
+            <label>Account number<input value={b.accountNumber} onChange={(e) => setB({ ...b, accountNumber: e.target.value.replace(/\D/g, '').slice(0, 10) })} placeholder="10-digit account number" inputMode="numeric" maxLength={10} required /></label>
+            <p className="sp-note">Use a Nigerian bank account in your own name. Your account number is stored encrypted and only the last four digits are shown back to you.</p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="submit" className="sp-btn" disabled={busy}>Save bank details</button>
+              {bank.saved && <button type="button" className="sp-btn ghost" onClick={() => setEditBank(false)}>Cancel</button>}
+            </div>
+          </>
+        )}
+      </form>
+    </div>
   );
 }

@@ -54,13 +54,14 @@ export const GUIDES = [
   { id: 'earnings', tab: 'earnings', icon: 'trophy', title: 'How you earn', steps: [
     'When a school agrees to join, mark it Won and enter what the school pays us.',
     'Your commission is your rate (shown at the top of the portal) times that amount. It starts as Awaiting approval.',
-    'The Elite Scholars team approves it, then pays you directly. You get an email when it is paid.',
+    'The Elite Scholars team approves it, then pays it into the bank account saved in Settings, so add your bank details first. You get an email when it is paid.',
     'Once a commission is approved you cannot change the amount, so enter it carefully.',
   ] },
   { id: 'settings', tab: 'settings', icon: 'cog', title: 'Complete your profile', steps: [
     'Enter the phone number that should receive airtime and choose its network.',
     'Set your daily conversation target. The ring at the top of the portal tracks it.',
     'Keep the number correct: airtime is only sent to the number saved here.',
+    'Under Bank details, add the Nigerian bank account where your commission should be paid. Only the last four digits are shown back to you.',
   ] },
 ];
 
@@ -147,9 +148,10 @@ export function GuideMenu({ email, onGo }) {
 }
 
 // "Getting started": what a new specialist should do first, ticked off from what they have actually done.
-export function Checklist({ specialist, leads, calls, setTab }) {
+export function Checklist({ specialist, partner, leads, calls, setTab }) {
   const items = [
     { k: 'profile', done: !!specialist.airtimePhone, label: 'Add your airtime number', tab: 'settings' },
+    { k: 'bank', done: !!(partner && partner.bank && partner.bank.saved), label: 'Add your bank details to be paid', tab: 'settings' },
     { k: 'school', done: leads.length > 0, label: 'Add your first school', tab: 'schools' },
     { k: 'talk', done: calls.length > 0, label: 'Record your first conversation', tab: 'talks' },
     { k: 'move', done: leads.some((l) => l.status !== 'new'), label: 'Move a school along the pipeline', tab: 'pipeline' },
