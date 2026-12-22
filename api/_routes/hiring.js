@@ -4,7 +4,7 @@ import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 import { checkRateLimit } from "../_helpers/rateLimit.js";
 import { adminFromToken } from "./admin.js";
 import { sendHtml, notifyAdmin } from "../_helpers/mail.js";
-import { VIDEO_TOPICS, VIDEO_DIRECTION, BRAND_ASSETS, SALES_BRIEF, SALES_VIDEO_EXT, isSalesJob, isVideoJob, onGroupClick, newToken, processDue, sendInvite, sendApproval, rejectedEmail, applicationReceivedEmail, logEvent } from "../_helpers/hiring.js";
+import { VIDEO_TOPICS, VIDEO_DIRECTION, BRAND_ASSETS, SALES_BRIEF, SALES_VIDEO_EXT, OFFICE_SKILLS, INTERN_KINDS, isInternJob, isGroupJob, internReceivedEmail, isSalesJob, isVideoJob, onGroupClick, newToken, processDue, sendInvite, sendApproval, rejectedEmail, applicationReceivedEmail, logEvent } from "../_helpers/hiring.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ip = (req) => req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || "unknown";
@@ -19,7 +19,7 @@ function phase(job) {
   if (job.apply_deadline && new Date(job.apply_deadline).getTime() <= now) return "applications_closed";
   return "applying";
 }
-const pubJob = (j) => ({ slug: j.slug, title: j.title, description: j.description, commissionPct: j.commission_pct, applyDeadline: j.apply_deadline, phase: phase(j), kind: j.kind || "promoter", taskHours: j.task_duration_h || 48 });
+const pubJob = (j) => ({ slug: j.slug, title: j.title, description: j.description, commissionPct: j.commission_pct, applyDeadline: j.apply_deadline, phase: phase(j), kind: j.kind || "promoter", taskHours: j.task_duration_h || 48, ...(j.kind === "office_intern" ? { skillOptions: OFFICE_SKILLS } : {}) });
 const VIDEO_BUCKET = "hiring-videos";
 const MAX_VIDEO = 100 * 1024 * 1024;
 const THUMB_EXT = /\.(jpe?g|png|webp)$/i;
@@ -69,8 +69,8 @@ export default async function handler(req, res) {
       }
       return go(`https://elitescholars.site/partner?hire=${encodeURIComponent(a.token)}`);
     }
-    if (!j || !j.group_url) return go(j && isVideoJob(j) ? "https://elitescholars.site/" : "https://elitescholars.site/partner");
-    if (isVideoJob(j)) {
+    if (!j || !j.group_url) return go(j && isGroupJob(j) ? "https://elitescholars.site/" : "https://elitescholars.site/partner");
+    if (isGroupJob(j)) {
       const expired = a.status === "expired" || (!a.group_clicked_at && a.group_deadline_at && new Date(a.group_deadline_at).getTime() < Date.now());
       if (expired) { res.statusCode = 410; res.setHeader("Content-Type", "text/html; charset=utf-8"); return res.end("<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><body style='font-family:sans-serif;text-align:center;padding:48px 20px;color:#1B0A47'><h1>This invitation has expired</h1><p>The time to join the group has passed.</p><p><a href='https://elitescholars.site/'>Go to EliteScholars</a></p>"); }
       if (!["approved", "joined"].includes(a.status)) return go("https://elitescholars.site/");
@@ -94,7 +94,13 @@ export default async function handler(req, res) {
     if (!EMAIL_RE.test(email)) return sendErr(res, "Enter a valid email address.");
     if (whatsapp.replace(/\D/g, "").length < 10) return sendErr(res, "Enter a valid WhatsApp number.");
     if (why.length < 30) return sendErr(res, "Tell us a little more about why we should choose you (at least a couple of sentences).");
-    if (b.accept !== true) return sendErr(res, isSalesJob(j) ? "Please confirm that you can work full time and remotely." : isVideoJob(j) ? "Please confirm that you understand this is a volunteer (unpaid) role." : `Please confirm that you accept the ${j.commission_pct}% commission.`);
+    const intern = isInternJob(j);
+    let skills = [];
+    if (j.kind === "office_intern") {
+      skills = [...new Set((Array.isArray(b.skills) ? b.skills : []).map((x) => String(x)).filter((x) => OFFICE_SKILLS.includes(x)))];
+      if (!skills.length) return sendErr(res, "Pick at least one skill you can help with.");
+    }
+    if (b.accept !== true) return sendErr(res, intern ? "Please confirm that you understand this is an unpaid internship." : isSalesJob(j) ? "Please confirm that you can work full time and remotely." : isVideoJob(j) ? "Please confirm that you understand this is a volunteer (unpaid) role." : `Please confirm that you accept the ${j.commission_pct}% commission.`);
     const { data: ex } = await sb.from("hiring_applications").select("id").eq("job_id", j.id).eq("email", email).maybeSingle();
     if (ex) return sendErr(res, "You have already applied with this email.");
     // CV is required for every role (PDF / Word, up to 2.5 MB), stored privately
@@ -114,11 +120,15 @@ export default async function handler(req, res) {
       const up = await sb.storage.from("hiring-cvs").upload(cvPath, buf, { contentType: ext === "pdf" ? "application/pdf" : ext === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "application/msword", upsert: true });
       if (up.error) { console.error("[hiring] cv upload", up.error.message); return sendErr(res, "Could not upload your CV. Please try again.", 500); }
     }
-    const { error } = await sb.from("hiring_applications").insert({ job_id: j.id, name, email, whatsapp, why, accepts_commission: !isVideoJob(j), token, cv_path: cvPath, cv_name: cvName });
+    const { error } = await sb.from("hiring_applications").insert({ job_id: j.id, name, email, whatsapp, why, accepts_commission: !isVideoJob(j) && !intern, token, cv_path: cvPath, cv_name: cvName, skills });
     if (error) return sendErr(res, "Could not save your application. Try again.", 500);
     { const { data: na } = await sb.from("hiring_applications").select("id").eq("job_id", j.id).eq("email", email).maybeSingle(); await logEvent(sb, j.id, na && na.id, "apply", `${name} applied${cvName ? " (CV attached)" : ""}`); }
     // Automatic: the research task goes out straight away (no waiting for the deadline) when auto-email is on.
     const { data: na2 } = await sb.from("hiring_applications").select("*").eq("job_id", j.id).eq("email", email).maybeSingle();
+    if (intern) {
+      await sendHtml(email, `We received your application: ${j.title}`, internReceivedEmail({ name, job: j }));
+      return sendOk(res, { message: "Application received. We have emailed you to confirm. If we would like you on the team, we will email you a link to join the group chat." });
+    }
     if (j.auto_email && na2) {
       const sent = await sendInvite(sb, j, na2);
       return sendOk(res, { message: sent ? "Application received. We have emailed you your research task. Check your inbox and spam folder." : "Application received. Check your email for what happens next.", taskSent: !!sent });
@@ -150,7 +160,7 @@ export default async function handler(req, res) {
     if (text.length < 300) return sendErr(res, "Write a little more. Aim for at least 300 characters.");
     await sb.from("hiring_applications").update({ research: text, status: "submitted", submitted_at: new Date().toISOString() }).eq("id", a.id);
     await logEvent(sb, j.id, a.id, "research", `${a.name} ${a.status === "submitted" ? "updated" : "submitted"} their research`);
-    await notifyAdmin("New hiring research submitted", `${a.name} sent in their research for ${j.title}.`, { emoji: "📝", heading: "Research submitted", rows: [["Name", a.name], ["Role", j.title]], cta: { label: "Review in admin", url: "https://elitescholars.site/admin" } });
+    await notifyAdmin("New hiring research submitted", `${a.name} sent in their research for ${j.title}.`, { emoji: "\ud83d\udcdd", heading: "Research submitted", rows: [["Name", a.name], ["Role", j.title]], cta: { label: "Review in admin", url: "https://elitescholars.site/admin" } });
     return sendOk(res, { message: "Received. We will email you after we have read everything." });
   }
 
@@ -196,7 +206,7 @@ export default async function handler(req, res) {
     const first = a.status !== "submitted";
     await sb.from("hiring_applications").update({ status: "submitted", submitted_at: new Date().toISOString(), video_path: vPath, thumb_path: sales ? "" : tPath, video_name: clean(bb.videoName, 120).replace(/[^\w .()\-]/g, "_"), video_size: size, topic }).eq("id", a.id);
     await logEvent(sb, j.id, a.id, "research", `${a.name} ${first ? "submitted" : "re-submitted"} their ${sales ? "pitch" : "video"}`);
-    await notifyAdmin(sales ? "New sales pitch submitted" : "New volunteer video submitted", `${a.name} sent in their ${sales ? "pitch" : "video"} for ${j.title}.`, { emoji: sales ? "📞" : "🎬", heading: sales ? "Pitch submitted" : "Video submitted", rows: [["Name", a.name], ["Role", j.title], ["Topic", topic]], cta: { label: "Watch it in admin", url: "https://elitescholars.site/admin" } });
+    await notifyAdmin(sales ? "New sales pitch submitted" : "New volunteer video submitted", `${a.name} sent in their ${sales ? "pitch" : "video"} for ${j.title}.`, { emoji: sales ? "\ud83d\udcde" : "\ud83c\udfac", heading: sales ? "Pitch submitted" : "Video submitted", rows: [["Name", a.name], ["Role", j.title], ["Topic", topic]], cta: { label: "Watch it in admin", url: "https://elitescholars.site/admin" } });
     if (j.auto_approve && first) await sendApproval(sb, j, { ...a, status: "submitted" });
     return sendOk(res, { message: j.auto_approve ? "Received. Check your email for what happens next." : "Received. We will watch it and email you." });
   }
@@ -212,7 +222,7 @@ export default async function handler(req, res) {
     await processDue(sb);
     const [{ data: jobs }, { data: apps }] = await Promise.all([
       sb.from("hiring_jobs").select("*").order("created_at", { ascending: false }),
-      sb.from("hiring_applications").select("id,job_id,name,email,whatsapp,why,accepts_commission,status,research,cv_name,invited_at,submitted_at,approved_at,joined_at,group_sent_at,group_clicked_at,welcomed_at,signup_clicked_at,task_due_at,group_deadline_at,topic,video_name,video_size,created_at").order("created_at", { ascending: false }).limit(1500),
+      sb.from("hiring_applications").select("id,job_id,name,email,whatsapp,why,accepts_commission,status,research,cv_name,invited_at,submitted_at,approved_at,joined_at,group_sent_at,group_clicked_at,welcomed_at,signup_clicked_at,task_due_at,group_deadline_at,topic,video_name,video_size,skills,created_at").order("created_at", { ascending: false }).limit(1500),
     ]);
     const since = new Date(Date.now() - 60 * 86400000).toISOString();
     const [{ data: evs }, { data: vws }] = await Promise.all([
@@ -230,7 +240,7 @@ export default async function handler(req, res) {
     if (title.length < 3) return sendErr(res, "Give the job a title.");
     const groupUrl = clean(b.group_url, 300);
     if (groupUrl && !URL_RE.test(groupUrl)) return sendErr(res, "The group chat link must start with https://");
-    const KINDS = ["promoter", "video_editor", "sales_specialist"];
+    const KINDS = ["promoter", "video_editor", "sales_specialist", ...INTERN_KINDS];
     const kind = KINDS.includes(b.kind) ? b.kind : "promoter";
     const pct = kind !== "promoter" ? 0 : Math.min(90, Math.max(1, Math.round(Number(b.commission_pct) || 40)));
     const durH = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 && n <= 24 * 365 ? n : null; };
@@ -318,7 +328,7 @@ export default async function handler(req, res) {
     if (!j) return sendErr(res, "Job not found.", 404);
     const act = String(b.action || "");
     if (act === "invite") { const ok = await sendInvite(sb, j, a); return sendOk(res, { message: ok ? "Research brief emailed." : "Moved on, but the email could not be sent." }); }
-    if (act === "approve") { const ok = await sendApproval(sb, j, a); return sendOk(res, { message: ok ? `Approved. They were emailed ${isVideoJob(j) ? "the group chat link, with a join deadline." : "the partner signup link. The group chat link follows automatically when they register."}` : "Approved, but the email could not be sent." }); }
+    if (act === "approve") { const ok = await sendApproval(sb, j, a); return sendOk(res, { message: ok ? `Approved. They were emailed ${isGroupJob(j) ? "the group chat link, with a join deadline." : "the partner signup link. The group chat link follows automatically when they register."}` : "Approved, but the email could not be sent." }); }
     if (act === "reject") {
       await sb.from("hiring_applications").update({ status: "rejected" }).eq("id", a.id);
       await logEvent(sb, j.id, a.id, "rejected", `${a.name} not taken forward`);
