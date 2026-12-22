@@ -11,8 +11,7 @@ async function call(path, { method = 'GET', body, query } = {}) {
 }
 const when = (s) => (s ? new Date(s).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' }) + ' (Lagos time)' : '');
 
-function Stepper({ at }) {
-  const steps = ['Apply', 'Research', 'Join'];
+function Stepper({ at, steps = ['Apply', 'Research', 'Join'] }) {
   return (
     <ol className="hire-stepper" aria-label="Hiring steps">
       {steps.map((t, i) => (<li key={t} className={i + 1 === at ? 'on' : i + 1 < at ? 'done' : ''}><span>{i + 1 < at ? '✓' : i + 1}</span>{t}</li>))}
@@ -20,26 +19,28 @@ function Stepper({ at }) {
   );
 }
 
-function Shell({ children, step }) {
+function Shell({ children, step, steps }) {
   return (
     <div className="hire-page">
       <div className="hire-card">
         <header className="hire-head">
           <a href="/" className="hire-logo"><img src={logo} alt="" width="32" height="32" /><span>EliteScholars</span></a>
         </header>
-        {step ? <Stepper at={step} /> : null}
+        {step ? <Stepper at={step} steps={steps} /> : null}
         {children}
       </div>
     </div>
   );
 }
 
+const INTERN_STEPS = ['Apply', 'Review', 'Join'];
+
 // Public application page: /hire/<slug>
 export function HireApply() {
   const { slug } = useParams();
   const [job, setJob] = useState(null);
   const [err, setErr] = useState('');
-  const [f, setF] = useState({ name: '', email: '', whatsapp: '', why: '', accept: false });
+  const [f, setF] = useState({ name: '', email: '', whatsapp: '', why: '', accept: false, skills: [] });
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
   const [cv, setCv] = useState(null); // { name, data(base64) }
@@ -62,6 +63,7 @@ export function HireApply() {
   const submit = async (e) => {
     e.preventDefault(); setErr('');
     if (!cv || !cv.data) { setErr('Please upload your CV (PDF or Word). It is required to apply.'); return; }
+    if (office && !f.skills.length) { setErr('Pick at least one skill you can help with.'); return; }
     setBusy(true);
     const d = await call('apply', { method: 'POST', body: { slug, ...f, cv } });
     setBusy(false);
@@ -71,19 +73,22 @@ export function HireApply() {
 
   if (!job && !err) return <Shell><p className="hire-mute">Loading…</p></Shell>;
   if (!job) return <Shell><h1>Link not valid</h1><p className="hire-mute">{err}</p></Shell>;
-  if (done) return <Shell step={2}><div className="hire-big">✅</div><h1>Application received</h1><p className="hire-mute">{done}</p><div className="hire-closed">Next: open the email we sent and complete your task.</div></Shell>;
+  const intern = job.kind === 'content_creator_intern' || job.kind === 'office_intern';
+  const office = job.kind === 'office_intern';
+  const toggleSkill = (x) => setF((p) => ({ ...p, skills: p.skills.includes(x) ? p.skills.filter((y) => y !== x) : [...p.skills, x] }));
+  if (done) return <Shell step={2} steps={intern ? INTERN_STEPS : undefined}><div className="hire-big">✅</div><h1>Application received</h1><p className="hire-mute">{done}</p><div className="hire-closed">{intern ? 'Next: we review your application. Watch your email (and spam folder) for our reply.' : 'Next: open the email we sent and complete your task.'}</div></Shell>;
   const open = job.phase === 'applying';
   const sales = job.kind === 'sales_specialist';
   const vid = job.kind === 'video_editor' || sales;
   const hrsTxt = job.taskHours % 24 === 0 ? `${job.taskHours / 24} days` : `${job.taskHours} hours`;
   return (
-    <Shell step={1}>
-      <div className="hire-tagrow"><span className="hire-tag">{sales ? 'Full-time · Remote' : vid ? 'Volunteer role' : 'We are hiring'}</span></div>
+    <Shell step={1} steps={intern ? INTERN_STEPS : undefined}>
+      <div className="hire-tagrow"><span className="hire-tag">{intern ? 'Internship · Unpaid' : sales ? 'Full-time · Remote' : vid ? 'Volunteer role' : 'We are hiring'}</span></div>
       <h1>{job.title}</h1>
       {job.description && <p className="hire-desc">{job.description}</p>}
       <ul className="hire-facts">
-        {sales ? <li><i>🏠</i><span><b>Full-time, remote role.</b> You introduce EliteScholars to schools over calls</span></li> : vid ? <li><i>🤝</i><span><b>Volunteer role.</b> Unpaid, but you build your portfolio and join a creative team</span></li> : <li><i>💰</i><span><b>{job.commissionPct}% commission</b> on every paying student you bring</span></li>}
-        <li><i>{sales ? '📞' : vid ? '🎬' : '📝'}</i><span>{sales ? `Apply here. We email you a screening task straight away: record a 30 to 60 second pitch introducing EliteScholars to a school. You have ${hrsTxt} to send it` : vid ? `Apply here. We email you a short video task straight away, and you have ${hrsTxt} to send it` : 'Apply here, then complete a short research task we email you'}</span></li>
+        {intern ? <><li><i>🤝</i><span><b>Unpaid internship.</b> You build real experience, a portfolio and a reference from a live education brand</span></li><li><i>{office ? '🗂️' : '🎥'}</i><span>{office ? 'Tell us which skills you can offer. Pick as many as apply' : 'You will create content for the EliteScholars brand'}. If we like your application, we email you a link to join the intern group chat</span></li></> : sales ? <li><i>🏠</i><span><b>Full-time, remote role.</b> You introduce EliteScholars to schools over calls</span></li> : vid ? <li><i>🤝</i><span><b>Volunteer role.</b> Unpaid, but you build your portfolio and join a creative team</span></li> : <li><i>💰</i><span><b>{job.commissionPct}% commission</b> on every paying student you bring</span></li>}
+        {!intern && <li><i>{sales ? '📞' : vid ? '🎬' : '📝'}</i><span>{sales ? `Apply here. We email you a screening task straight away: record a 30 to 60 second pitch introducing EliteScholars to a school. You have ${hrsTxt} to send it` : vid ? `Apply here. We email you a short video task straight away, and you have ${hrsTxt} to send it` : 'Apply here, then complete a short research task we email you'}</span></li>}
         {job.applyDeadline && <li><i>⏰</i><span>Applications {open ? 'close' : 'closed'}: <b>{when(job.applyDeadline)}</b></span></li>}
       </ul>
       {!open ? <div className="hire-closed">Applications for this role are closed.</div> : (
@@ -91,9 +96,17 @@ export function HireApply() {
           <label>Full name<input value={f.name} onChange={set('name')} autoComplete="name" required /></label>
           <label>Email<input type="email" value={f.email} onChange={set('email')} autoComplete="email" required /></label>
           <label>WhatsApp number<input type="tel" value={f.whatsapp} onChange={set('whatsapp')} placeholder="e.g. 0803 000 0000" autoComplete="tel" required /></label>
-          <label>{sales ? 'Tell us about your sales or customer-facing experience and why we should choose you' : vid ? 'Tell us about your editing experience and why we should choose you' : 'Why should we choose you?'}<textarea rows={5} value={f.why} onChange={set('why')} maxLength={1500} required /><small>{f.why.length}/1500</small></label>
+          <label>{office ? 'Tell us how you can help EliteScholars and why we should choose you' : intern ? 'Tell us about the content you create (or want to create) and why we should choose you' : sales ? 'Tell us about your sales or customer-facing experience and why we should choose you' : vid ? 'Tell us about your editing experience and why we should choose you' : 'Why should we choose you?'}<textarea rows={5} value={f.why} onChange={set('why')} maxLength={1500} required /><small>{f.why.length}/1500</small></label>
+          {office && (
+            <fieldset className="hire-skills" style={{ border: 0, padding: 0, margin: '0 0 14px' }}>
+              <legend style={{ fontWeight: 700, marginBottom: 8 }}>What can you help with? Pick one or more</legend>
+              <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
+                {(job.skillOptions || []).map((x) => <label key={x} className="hire-check" style={{ margin: 0 }}><input type="checkbox" checked={f.skills.includes(x)} onChange={() => toggleSkill(x)} /> {x}</label>)}
+              </div>
+            </fieldset>
+          )}
           <label>Your CV (required · PDF or Word only, up to 2.5 MB)<input type="file" required accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={pickCv} />{cv && <small className="hire-file">✓ {cv.name}</small>}</label>
-          <label className="hire-check"><input type="checkbox" checked={f.accept} onChange={set('accept')} /> {sales ? 'I can work full time and remotely' : vid ? 'I understand this is a volunteer (unpaid) role' : `I accept the ${job.commissionPct}% commission`}</label>
+          <label className="hire-check"><input type="checkbox" checked={f.accept} onChange={set('accept')} /> {intern ? 'I understand this is an unpaid internship' : sales ? 'I can work full time and remotely' : vid ? 'I understand this is a volunteer (unpaid) role' : `I accept the ${job.commissionPct}% commission`}</label>
           {err && <div className="hire-err">{err}</div>}
           <button className="hire-btn" disabled={busy}>{busy ? 'Sending…' : 'Submit application'}</button>
         </form>
