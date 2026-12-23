@@ -248,7 +248,7 @@ ${footer('./')}`;
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EliteScholars Blog: JAMB, WAEC, GST & Study Tips for Nigerian Students</title>
-  <meta name="description" content="JAMB updates, WAEC and NECO strategies, university life and study tips for Nigerian students. New posts every day." />
+  <meta name="description" content="JAMB updates, WAEC and NECO strategies, university life and study tips for Nigerian students. New posts three times a week." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="${SITE}/blog/" />
   <meta property="og:title" content="EliteScholars Blog" />
