@@ -248,11 +248,11 @@ ${footer('./')}`;
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EliteScholars Blog: JAMB, WAEC, GST & Study Tips for Nigerian Students</title>
-  <meta name="description" content="JAMB updates, WAEC and NECO strategies, university life and study tips for Nigerian students. New posts three times a week." />
+  <meta name="description" content="Free study guides for JAMB, WAEC, NECO and GST: solved examples, exam strategies, study tips and career advice written for Nigerian students." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="${SITE}/blog/" />
   <meta property="og:title" content="EliteScholars Blog" />
-  <meta property="og:description" content="JAMB updates, study strategies, university tips and real talk. No fluff." />
+  <meta property="og:description" content="Free study guides for JAMB, WAEC, NECO and GST: solved examples, exam strategies, study tips and career advice written for Nigerian students." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="${SITE}/blog/" />
   <meta property="og:image" content="${SITE}/og/og-blog.jpg" />
@@ -284,7 +284,7 @@ ${footer('./')}`;
 <div class="blog-index-hero">
   <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:rgba(255,255,255,0.5);margin-bottom:12px;">EliteScholars Blog</div>
   <h1 class="blog-index-title">Built for the Student Who Refuses to Fail</h1>
-  <p class="blog-index-sub">JAMB updates, study strategies, university tips and real talk. No fluff.</p>
+  <p class="blog-index-sub">Free study guides with solved examples, exam strategies and study tips for Nigerian students preparing for JAMB, WAEC, NECO and university.</p>
 </div>
 <div class="blog-index-main">
   <div class="blog-index-posts-col">
