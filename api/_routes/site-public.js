@@ -28,14 +28,41 @@ export default async function handler(req, res) {
       partner: { title: "Partner with EliteScholars: earn commission on every student", desc: "Share your own link and earn commission each time a student you bring goes Pro. Free to join, track every referral.", img: "og/og-partner.jpg", path: "/partner" },
       school: { title: "EliteScholars for Schools: exam prep, assignments and progress", desc: "CBT practice, class assignments and progress tracking for every student in your school. Start with a free trial.", img: "og/og-school.jpg", path: "/school" },
       centre: { title: "EliteScholars for Tutorial & JAMB Centres: assignments, mock exams and reports", desc: "Give your students assignments in the app, set JAMB, WAEC and NECO quizzes that mark themselves, run mock exam nights and show parents real progress. Free trial for your centre.", img: "og/og-school.jpg", path: "/centre" },
+      admin: { title: "EliteScholars Admin | Team sign-in", desc: "Private workspace for the EliteScholars team. Sign in to continue.", img: "og/og-admin.jpg", path: "/admin", noindex: true },
+      sales: { title: "Sales Specialist Portal | EliteScholars", desc: "Track every school you talk to, log your conversations and see your commission, all in one place.", img: "og/og-sales.jpg", path: "/sales-specialist", noindex: true },
+      hire: { title: "Careers at EliteScholars | Apply online", desc: "Join the EliteScholars team. Read about the role and apply online in a few minutes.", img: "og/og-careers.jpg", path: "/hire", noindex: true },
+      hiretask: { title: "Your EliteScholars application | Next step", desc: "Open your personal link to complete the next step of your EliteScholars application.", img: "og/og-careers.jpg", path: "/hire", noindex: true },
+      schoolportal: { title: "School Portal | EliteScholars", desc: "Sign in to manage classes, assignments, results and progress for your school.", img: "og/og-school-portal.jpg", path: "/school-portal", noindex: true },
+      merchants: { title: "Sell to Students | EliteScholars Marketplace", desc: "Open a shop on the EliteScholars marketplace and reach students across Nigeria. List books, tools and services in minutes.", img: "og/og-merchants.jpg", path: "/merchants" },
+      market: { title: "Marketplace | Study Books, Tools and Services for Students", desc: "Browse study books, tools and services from sellers students can trust, all in one marketplace.", img: "og/og-market.jpg", path: "/market" },
+      shop: { title: "EliteScholars Shop | Key-Point Books and Study Packs", desc: "Short, exam-focused key-point books written for Nigerian students. Read them right inside the app.", img: "og/og-market.jpg", path: "/shop" },
+      game: { title: "Play Free Study Games | EliteScholars", desc: "Beat the clock, climb the leaderboard and learn while you play. Free study games for Nigerian students.", img: "og/og-game.jpg", path: "/game" },
+      about: { title: "About EliteScholars | Free Exam Prep for Nigerian Students", desc: "EliteScholars helps Nigerian students prepare for JAMB, WAEC, NECO and GST with free CBT practice, study notes and progress tracking.", img: "og-image.jpg", path: "/about" },
+      contact: { title: "Contact EliteScholars", desc: "Questions about the app, schools, partnerships or jobs? Send us a message and the team will get back to you.", img: "og-image.jpg", path: "/contact" },
+      terms: { title: "Terms of Service | EliteScholars", desc: "The rules for using EliteScholars: accounts, subscriptions, acceptable use and more.", img: "og-image.jpg", path: "/terms" },
+      privacy: { title: "Privacy Policy | EliteScholars", desc: "How EliteScholars collects, uses and protects your personal information.", img: "og-image.jpg", path: "/privacy" },
     };
     const pq = String(req.query?.p || "");
-    const key = pq === "school" ? "school" : pq === "centre" ? "centre" : "partner";
-    const pg = PAGES[key];
+    const pg = { ...(PAGES[pq] || PAGES.partner) };
+    // Job links: the preview carries the job's own title and a line from its description.
+    if (pq === "hire") {
+      const slug = String(req.query?.s || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60);
+      try {
+        const { data: job } = supabaseEnabled() && slug ? await getSupabase().from("hiring_jobs").select("title,description,kind").eq("slug", slug).maybeSingle() : { data: null };
+        if (job) {
+          const intern = job.kind === "content_creator_intern" || job.kind === "office_intern";
+          const lead = job.kind === "video_editor" ? "Volunteer role. " : intern ? "Unpaid internship. " : "";
+          const body = clean(job.description, 400);
+          pg.title = `${clean(job.title, 60)} | Careers at EliteScholars`;
+          pg.desc = clean(`${lead}${body}`, 400).slice(0, 155).replace(/\s+\S*$/, "") + (lead.length + body.length > 155 ? "..." : "");
+          pg.path = `/hire/${slug}`;
+        }
+      } catch { /* generic preview */ }
+    }
     const SITE = "https://elitescholars.site";
+    const host = String(req.headers["x-forwarded-host"] || req.headers.host || "elitescholars.site").replace(/[^A-Za-z0-9.:-]/g, "");
     let html = "";
     try {
-      const host = String(req.headers["x-forwarded-host"] || req.headers.host || "elitescholars.site").replace(/[^A-Za-z0-9.:-]/g, "");
       const r = await fetch(`https://${host}/index.html`, { headers: { "User-Agent": "es-og-page" } });
       if (r.ok) html = await r.text();
     } catch { /* fall through */ }
@@ -50,11 +77,18 @@ export default async function handler(req, res) {
       const re = new RegExp(`<meta\\s+${attr}="${name}"\\s+content="[^"]*"\\s*/?>`, "i");
       if (re.test(html)) html = html.replace(re, `<meta ${attr}="${name}" content="${e(val)}" />`); else setMeta(attr, name, val);
     };
+    // A page's own preview picture is used once the file is uploaded; until then the main picture is shown.
+    if (pg.img !== "og-image.jpg") {
+      let ok = false;
+      try { const h = await fetch(`https://${host}/${pg.img}`, { method: "HEAD" }); ok = h.ok && /^image\//i.test(h.headers.get("content-type") || ""); } catch { /* fall back */ }
+      if (!ok) pg.img = "og-image.jpg";
+    }
     html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${e(pg.title)}</title>`);
     multi("name", "description", pg.desc);
     multi("property", "og:title", pg.title); multi("property", "og:description", pg.desc);
     multi("property", "og:url", SITE + pg.path); multi("property", "og:image", `${SITE}/${pg.img}`);
     multi("property", "og:image:alt", pg.title); multi("property", "og:type", "website");
+    if (pg.noindex) multi("name", "robots", "noindex, nofollow");
     multi("name", "twitter:title", pg.title); multi("name", "twitter:description", pg.desc); multi("name", "twitter:image", `${SITE}/${pg.img}`);
     html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${SITE}${pg.path}" />`);
     res.statusCode = 200;
