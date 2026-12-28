@@ -34,20 +34,15 @@ if (fs.existsSync(idx)) {
     const link = `<link id="es-font" rel="stylesheet" href="${FONT}" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="${FONT}"></noscript>`;
     h = h.replace('</head>', `${link}<style>body{margin:0;font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}#es-boot{min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,#1B0A47,#7C3AED,#1B0A47)}#es-boot i{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:esb .8s linear infinite}@keyframes esb{to{transform:rotate(360deg)}}</style></head>`);
   }
-  if (!h.includes('id="es-boot"')) h = h.replace('<div id="root"></div>', '<div id="root"><div id="es-boot" role="status" aria-label="Loading"><i></i></div></div>');
+  // The home page has a plain-HTML first screen (#static-home) inside #root; every other page gets the loading spinner.
+  const boot = '<div id="es-boot" role="status" aria-label="Loading"><i></i></div>';
+  if (!h.includes('id="es-boot"')) {
+    if (/<div id="root">\s*<div id="static-home">/.test(h)) h = h.replace(/<div id="root">\s*<div id="static-home">/, '<div id="root">' + boot + '<div id="static-home">');
+    else h = h.replace('<div id="root"></div>', '<div id="root">' + boot + '</div>');
+  }
   fs.writeFileSync(idx, h);
   note('index.html updated');
 }
 
-// 3. service worker: gentler offline download
-const swp = path.join(BUILD, 'sw.js');
-if (fs.existsSync(swp)) {
-  let s = rd(swp), n = 0;
-  const swap = (a, b) => { if (s.includes(a)) { s = s.split(a).join(b); n++; } else note('service worker text not found: ' + a.slice(0, 40)); };
-  swap('async function precacheApp() {', 'async function precacheApp() {\n  await new Promise((r) => setTimeout(r, 4000)); // let the page that is open finish loading first');
-  swap('const todo = [...urls].filter(', "const _cn = self.navigator && self.navigator.connection;\n  const _slow = !!(_cn && (_cn.saveData || /(^|-)2g/.test(_cn.effectiveType || '')));\n  const todo = [...urls].filter((u) => !_slow || SHELL.includes(u)).filter(");
-  swap('i += 6) {', 'i += 3) {');
-  swap('todo.slice(i, i + 6)', 'todo.slice(i, i + 3)');
-  fs.writeFileSync(swp, s);
-  note(`service worker: ${n}/4 changes applied`);
-}
+// 3. service worker: the gentle, background-only offline download is now written directly in public/sw.js.
+note('service worker: nothing to patch');

@@ -5,7 +5,7 @@
 // full design. Hashed build files never change, so they are served from the cache first. Pages use the network
 // when it answers quickly and the saved copy when it does not (slow or no data). Bump CACHE_VERSION when you
 // change this file.
-const CACHE_VERSION = 'v15';
+const CACHE_VERSION = 'v16';
 const CACHE_NAME  = 'elitescholars-' + CACHE_VERSION;
 const RUNTIME     = 'elitescholars-runtime-' + CACHE_VERSION;   // images, fonts and anything else seen while online
 const SHELL = ['/', '/index.html', '/app', '/manifest.json', '/favicon.ico', '/android-chrome-192x192.png', '/android-chrome-512x512.png', '/apple-touch-icon.png', '/premium.png'];
@@ -15,10 +15,13 @@ let _reminderTids = [];
 let _reminderName = 'Scholar';
 
 // Download (or top up) everything the app needs to run offline. Failures on single files never stop the rest.
-async function precacheApp() {
+// full=false (install): only the small app shell, so the first visit is not slowed down.
+// full=true (a quiet message from the page, sent once the app is open and idle): download every build file in the
+// background, two at a time, so the whole app (including every subject's data) is saved for offline use.
+async function precacheApp(full = true) {
   const cache = await caches.open(CACHE_NAME);
   const urls = new Set(SHELL);
-  try {
+  if (full) try {
     const r = await fetch('/asset-manifest.json', { cache: 'no-store' });
     if (r.ok) {
       const m = await r.json();
@@ -27,18 +30,20 @@ async function precacheApp() {
   } catch { /* offline: whatever is already cached stays */ }
   const have = new Set((await cache.keys()).map((k) => new URL(k.url).pathname));
   const todo = [...urls].filter((u) => !have.has(u.split('?')[0]) || SHELL.includes(u));
-  for (let i = 0; i < todo.length; i += 6) {
-    await Promise.all(todo.slice(i, i + 6).map(async (u) => {
+  const step = full ? 2 : 6;
+  for (let i = 0; i < todo.length; i += step) {
+    await Promise.all(todo.slice(i, i + step).map(async (u) => {
       try { const res = await fetch(u, { cache: 'reload' }); if (res && res.ok) await cache.put(u, res); } catch { /* skip */ }
     }));
   }
+  if (!full) return;
   // drop build files that are no longer part of the app (old hashed bundles)
   const keep = new Set([...urls].map((u) => u.split('?')[0]));
   for (const k of await cache.keys()) { const path = new URL(k.url).pathname; if (path.startsWith('/static/') && !keep.has(path)) await cache.delete(k); }
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(precacheApp().catch(() => {}));
+  event.waitUntil(precacheApp(false).catch(() => {}));
   self.skipWaiting();
 });
 
@@ -211,7 +216,7 @@ function scheduleReminders(times, name) {
 self.addEventListener('message', (event) => {
   const { type } = event.data || {};
 
-  if (type === 'PRECACHE') { event.waitUntil(precacheApp().catch(() => {})); return; }
+  if (type === 'PRECACHE') { event.waitUntil(precacheApp(true).catch(() => {})); return; }
 
   if (type === 'SCHEDULE_REMINDERS') {
     scheduleReminders(event.data.times || [18], event.data.name);

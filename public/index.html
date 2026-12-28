@@ -12,7 +12,7 @@
     />
     <meta
       name="keywords"
-      content="school class dashboard Nigeria, teacher assignments app, parent progress report, JAMB practice 2025, JAMB CBT app, free JAMB past questions, WAEC practice, WAEC past questions, NECO CBT, NECO past questions, university GST, UTME score 300, EliteScholars CBT, Nigerian exam app, JAMB 2026, WAEC 2025 2026, Nigerian students, CBT practice app, exam prep Nigeria, JAMB English Mathematics Physics Chemistry Biology Economics Government"
+      content="school class dashboard Nigeria, teacher assignments app, parent progress report, JAMB practice, JAMB CBT app, free JAMB past questions, WAEC practice, WAEC past questions, NECO CBT, NECO past questions, university GST, UTME score 300, EliteScholars CBT, Nigerian exam app, JAMB 2027, WAEC 2027, Nigerian students, CBT practice app, exam prep Nigeria, JAMB English Mathematics Physics Chemistry Biology Economics Government"
     />
     <meta name="author" content="EliteScholars" />
     <meta name="robots" content="index, follow" />
@@ -93,6 +93,68 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Plain-HTML first screen: shown instantly and read by search engines before the app loads. React replaces it as
+         soon as the app starts. It is removed straight away on every page except the home page and in the installed app. -->
+    <script>
+      (function () {
+        try {
+          var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+          if (location.pathname !== '/' || standalone) document.documentElement.className += ' no-static-home';
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html.no-static-home #static-home { display: none; }
+      html:not(.no-static-home) #es-boot { display: none; }
+      #static-home { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1a1433; background: #f7f4ff; min-height: 100vh; }
+      #static-home .sh-wrap { max-width: 760px; margin: 0 auto; padding: 36px 20px 48px; }
+      #static-home h1 { font-size: 34px; line-height: 1.15; margin: 0 0 12px; color: #2e1065; }
+      #static-home h2 { font-size: 21px; margin: 30px 0 10px; color: #2e1065; }
+      #static-home p, #static-home li { font-size: 16px; line-height: 1.65; color: #3b3366; }
+      #static-home a.sh-btn { display: inline-block; background: #f5b400; color: #1a1433; font-weight: 800; text-decoration: none; padding: 13px 22px; border-radius: 999px; margin: 8px 8px 0 0; }
+      #static-home a { color: #6d28d9; }
+      #static-home .sh-exams span { display: inline-block; background: #ede9fe; color: #4c1d95; font-weight: 800; border-radius: 999px; padding: 6px 14px; margin: 0 8px 8px 0; }
+    </style>
+    <div id="root">
+      <div id="static-home">
+        <div class="sh-wrap">
+          <h1>Ace WAEC, NECO, JAMB and GST the fun way</h1>
+          <p>EliteScholars is a free exam-prep app for Nigerian students. Practice questions, bite-sized lessons, flashcards, games and friend challenges in one app. Upload your notes and get an instant study pack. It keeps working even when your data runs out.</p>
+          <a class="sh-btn" href="/app?src=static">Start studying free</a>
+          <a class="sh-btn" href="/blog/" style="background:#ede9fe;color:#4c1d95">Read the study guides</a>
+
+          <h2>Every exam that matters</h2>
+          <p class="sh-exams"><span>WAEC</span><span>NECO</span><span>JAMB</span><span>GST</span></p>
+
+          <h2>Three steps to get started</h2>
+          <ol>
+            <li><strong>Pick your exam.</strong> WAEC, NECO, JAMB or GST. Choose what you are preparing for.</li>
+            <li><strong>Study your way.</strong> CBT drills, bite-sized lessons, flashcards, games, or upload your own notes.</li>
+            <li><strong>Track your progress.</strong> Watch your XP, streak and scores climb, and see exactly where you still need work.</li>
+          </ol>
+
+          <h2>What you get</h2>
+          <ul>
+            <li>CBT practice with real exam-style questions, timed like the real thing, with instant explanations.</li>
+            <li>Bite-sized lessons with clear notes, tables and tips.</li>
+            <li>Flashcards to revise only what you need.</li>
+            <li>20+ games that make learning feel like play.</li>
+            <li>Squads and friend challenges, a leaderboard, XP and streaks.</li>
+            <li>Offline mode: once your content has loaded, topics, flashcards and quizzes keep working without data.</li>
+          </ul>
+
+          <h2>For schools, teachers and parents</h2>
+          <p>Any teacher can create a class, share the class code, set assignments and see how every student is doing. Parents can follow progress through a weekly report. <a href="/school">See EliteScholars for Schools</a> or <a href="/centre">for tutorial and JAMB centres</a>.</p>
+
+          <h2>Quick answers</h2>
+          <p><strong>Is EliteScholars really free?</strong> Yes. You can start studying for free with daily limits. Pro removes the limits and costs &#8358;3,000 for a full year.</p>
+          <p><strong>Does it work without data?</strong> Yes. Once your content has loaded, topics, flashcards and quizzes keep working offline, and your progress syncs when you reconnect.</p>
+          <p><strong>Do I need to download it from an app store?</strong> No. Open it in your browser and tap Install or Add to Home Screen. It opens like any other app.</p>
+
+          <h2>More from EliteScholars</h2>
+          <p><a href="/blog/">Free study guides</a> &middot; <a href="/market">Marketplace</a> &middot; <a href="/shop">Shop</a> &middot; <a href="/game">Study games</a> &middot; <a href="/partner">Partner program</a> &middot; <a href="/about">About</a> &middot; <a href="/contact">Contact</a></p>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

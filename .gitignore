@@ -3,3 +3,6 @@ node_modules
 .env.local
 .env.development
 .env.production
+
+# build output is made by Vercel on every deploy; never commit it
+/build

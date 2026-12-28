@@ -6,8 +6,17 @@ export async function registerSW() {
     const reg = await navigator.serviceWorker.register(SW_URL);
     // Every launch: look for a new service worker, and let it top up the offline copy of the app (new deploys add new files).
     try { reg.update(); } catch { /* ignore */ }
-    const topUp = () => { try { if (navigator.onLine !== false && reg.active) reg.active.postMessage({ type: 'PRECACHE' }); } catch { /* ignore */ } };
-    if ('requestIdleCallback' in window) window.requestIdleCallback(topUp, { timeout: 8000 }); else setTimeout(topUp, 4000);
+    // The full offline download runs quietly in the background AFTER the app is open: about 25 seconds after launch, only
+    // when the browser is idle, and never when the student has Data Saver on or is on a very slow connection.
+    const topUp = () => {
+      try {
+        const c = navigator.connection;
+        if (c && (c.saveData || /(^|-)2g$/.test(String(c.effectiveType || '')))) return;
+        if (navigator.onLine !== false && reg.active) reg.active.postMessage({ type: 'PRECACHE' });
+      } catch { /* ignore */ }
+    };
+    const later = () => { if ('requestIdleCallback' in window) window.requestIdleCallback(topUp, { timeout: 20000 }); else topUp(); };
+    setTimeout(later, 25000);
     return reg;
   } catch (err) {
     console.warn('[SW] Registration failed:', err);
