@@ -5,6 +5,7 @@
 
 import { QB_NOVEL_MORE_A } from './novel-more-a';
 import { QB_NOVEL_MORE_B } from './novel-more-b';
+import { QB_NOVEL_MORE_C } from './novel-more-c';
 
 const QB_NOVEL_BASE = [
   {"yr": 2027, "q": "Who is the author of 'Wounds to Wings: Journey of Reclamation and Rise'?", "o": ["Sefi Atta", "Samuel Adekoya", "Chinua Achebe", "Wole Soyinka"], "a": 1, "e": "The novel was written by Samuel Adekoya.", "full": "Wounds to Wings is Samuel Adekoya's debut book, a story about turning pain and regret into purpose.", "h": "Look at the cover."},
@@ -109,5 +110,5 @@ const QB_NOVEL_BASE = [
   {"yr": 2027, "q": "What message does Ade receive at the end of the novel?", "o": ["A bill", "A thank-you from someone he helped, about new habits and renewed purpose", "A court summons", "A job offer"], "a": 1, "e": "A thank-you message about consistent new habits and renewed purpose.", "full": "It shows Ade's advice has changed a life.", "h": "From someone he helped."}
 ];
 
-// 100 original questions plus 200 more (300 in all) for the Wounds to Wings CBT.
-export const QB_NOVEL = [...QB_NOVEL_BASE, ...QB_NOVEL_MORE_A, ...QB_NOVEL_MORE_B];
+// 100 original questions plus 334 more (434 in all) for the Wounds to Wings CBT.
+export const QB_NOVEL = [...QB_NOVEL_BASE, ...QB_NOVEL_MORE_A, ...QB_NOVEL_MORE_B, ...QB_NOVEL_MORE_C];
