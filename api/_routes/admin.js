@@ -138,6 +138,11 @@ const labelFor = (k, bucket) => bucket === "hour" ? `${k.slice(11)}:00` : bucket
 // Accounts whose payments were tests: they keep their Pro, but their money is left out of revenue figures.
 const REVENUE_EXCLUDED = new Set(["makzoapps@gmail.com"]);
 const SKIP_EVENTS = "(xp_earned,quiz_complete_xp,leaderboard_view,leaderboard_filter)";
+// Events WE create (emails, pushes, reminders, signup bookkeeping, security noise) never prove a student was active.
+// Counting them made "Active students" and "busiest hours" far too high (a digest sent to 88 students made all 88 "active").
+const SYSTEM_EVENT = /(_sent|_warned|_shown)$|^(register|signup_|reminder_|cron_|admin_|security_|notif_sync|push_shown|digest_|partner_|sales_|merchant_)/;
+const isStudentAction = (type) => !!type && !SYSTEM_EVENT.test(String(type)) || /^(digest_click|nudge_click|push_open)$/.test(String(type));
+const normEmail = (e) => String(e || "").trim().toLowerCase();
 
 function aggregate(rows, from, to, bucket) {
   const keys = makeBuckets(from, to, bucket);
@@ -150,9 +155,12 @@ function aggregate(rows, from, to, bucket) {
   const put = (name, ts, v = 1) => { const i = idx[bucketKey(ts, bucket)]; if (i !== undefined) series[name][i] += v; };
 
   const out = { keys, series, activeAll: new Set(), hours: new Array(24).fill(0), weekdays: new Array(7).fill(0) };
-  const touch = (email, ts) => {
+  const known = new Set(rows.profiles.map((p) => normEmail(p.email))); // only real student accounts count as "active students"
+  const touch = (rawEmail, ts) => {
+    const email = normEmail(rawEmail);
+    if (!email || !known.has(email)) return;
     const i = idx[bucketKey(ts, bucket)];
-    if (i !== undefined && email) { activeSets[i].add(email); out.activeAll.add(email); }
+    if (i !== undefined) { activeSets[i].add(email); out.activeAll.add(email); }
     const l = new Date(ts + H);
     out.hours[l.getUTCHours()]++;
     out.weekdays[(l.getUTCDay() + 6) % 7]++; // Monday first
@@ -162,7 +170,7 @@ function aggregate(rows, from, to, bucket) {
   for (const e of rows.events) {
     const t = new Date(e.created_at).getTime(); if (!inR(t)) continue;
     if (e.type === "quiz_complete") put("quizzes", t);
-    if (e.email && e.type !== "register") touch(e.email, t);
+    if (e.email && isStudentAction(e.type)) touch(e.email, t);
   }
   for (const c of rows.challenges) { const t = new Date(c.created_at).getTime(); if (inR(t)) put("challenges", t); }
   for (const p of rows.payments) { if (p.status !== "successful") continue; const t = new Date(p.created_at).getTime(); if (inR(t)) put("revenue", t, Number(p.amount) || 0); }
@@ -276,7 +284,7 @@ async function buildStats(q) {
   for (const r of curRefs) refByCode[r.code] = (refByCode[r.code] || 0) + 1;
 
   const newProfiles = profiles.filter((p) => inCur(p.created_at));
-  const newEmails = new Set(newProfiles.map((p) => p.email));
+  const newEmails = new Set(newProfiles.map((p) => normEmail(p.email)));
   const activeNew = [...cur.activeAll].filter((e) => newEmails.has(e)).length;
   const typeCount = {};
   for (const p of newProfiles) typeCount[p.student_type || "unknown"] = (typeCount[p.student_type || "unknown"] || 0) + 1;

@@ -20,3 +20,13 @@
 .adm-wrap .adm-card, .adm-wrap .sp-card, .adm-wrap .adm-grid > * { min-width: 0; max-width: 100%; }
 .adm-wrap table:not(.adm-dtable) { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .adm-wrap .adm-table, .adm-wrap .adm-list { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Student hover card (shown while the pointer is over a student's name; gone when it leaves). */
+.sh-trigger { cursor: help; text-decoration: underline dotted rgba(167, 139, 250, .6); text-underline-offset: 3px; }
+.sh-card { position: fixed; z-index: 100000; pointer-events: none; background: #1a1433; color: #f4f1ff; border: 1px solid #3b2f6e; border-radius: 14px; padding: 12px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .6); font-size: .8rem; line-height: 1.35; max-width: calc(100vw - 16px); text-decoration: none; font-weight: 400; text-align: left; }
+.sh-card .sh-head { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid #2c2450; }
+.sh-card .sh-head b { font-size: .95rem; } .sh-card .sh-head small { color: #a99fd0; word-break: break-all; }
+.sh-card .sh-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; } .sh-card .sh-row span { color: #a99fd0; flex: none; } .sh-card .sh-row b { text-align: right; font-weight: 600; word-break: break-word; }
+.sh-card .sh-note { margin: 4px 0; color: #a99fd0; }
+.sh-card .sh-recent { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2c2450; display: flex; flex-direction: column; gap: 2px; } .sh-card .sh-recent span { color: #a99fd0; } .sh-card .sh-recent small { color: #d9d2f5; }
+@media (hover: none) { .sh-trigger { text-decoration: none; cursor: auto; } }
