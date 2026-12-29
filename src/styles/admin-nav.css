@@ -14,15 +14,18 @@
 /* The big line chart is 20% smaller on desktop (admin and partner dashboards). */
 @media (min-width:900px){.adm-wrap .adm-chart{width:80%;margin-left:auto;margin-right:auto}}
 
-/* Admin tab bar: 7 most-used tabs + a "More" menu for the rest. */
-.adm-wrap .adm-tabbar{display:flex;align-items:stretch;gap:8px;margin:0 0 14px;max-width:100%}
-.adm-wrap .adm-tabbar .adm-maintabs{flex:1 1 auto;min-width:0;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.adm-wrap .adm-tabbar .adm-maintabs::-webkit-scrollbar{display:none}
-.adm-wrap .adm-tabbar .adm-maintabs button{white-space:nowrap;position:relative}
-.adm-wrap .adm-more{position:relative;flex:0 0 auto}
-.adm-wrap .adm-more-btn{height:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--txt);padding:0 16px;font-size:.8rem;font-weight:700;white-space:nowrap;position:relative;cursor:pointer}
+/* Admin tab bar: one row, as many tabs as fit, the rest under "More". */
+.adm-wrap .adm-tabbar{position:relative;display:flex;align-items:stretch;gap:8px;margin:0 0 14px;width:100%;max-width:100%;box-sizing:border-box}
+.adm-wrap .adm-tabbar .adm-maintabs{display:flex;flex:1 1 auto;min-width:0;margin:0;flex-wrap:nowrap;overflow:hidden;width:auto;max-width:none}
+.adm-wrap .adm-tabbar .adm-maintabs button{flex:1 1 auto;text-align:center;white-space:nowrap;position:relative}
+.adm-wrap .adm-measure-wrap{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none}
+.adm-wrap .adm-tabbar .adm-measure{display:flex;width:max-content;flex:none;overflow:visible}
+.adm-wrap .adm-tabbar .adm-measure button{flex:none}
+.adm-wrap .adm-more{position:relative;flex:0 0 auto;display:flex}
+.adm-wrap .adm-more-btn{background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--txt);padding:0 14px;font-size:.78rem;font-weight:700;white-space:nowrap;position:relative;cursor:pointer;min-height:40px}
 .adm-wrap .adm-more-btn:hover,.adm-wrap .adm-more-btn.open{background:rgba(139,92,246,.2)}
 .adm-wrap .adm-more-back{position:fixed;inset:0;z-index:58}
-.adm-wrap .adm-more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:59;min-width:210px;max-height:70vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:2px}
-.adm-wrap .adm-more-menu button{background:transparent;border:0;border-radius:9px;color:var(--txt);text-align:left;padding:10px 12px;font-size:.85rem;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.adm-wrap .adm-more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:59;min-width:210px;max-width:calc(100vw - 24px);max-height:70vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:2px}
+.adm-wrap .adm-more-menu button{background:transparent;border:0;border-radius:9px;color:var(--txt);text-align:left;padding:11px 12px;font-size:.85rem;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .adm-wrap .adm-more-menu button:hover{background:rgba(139,92,246,.18)}
+@media (max-width:420px){.adm-wrap .adm-tabbar{gap:6px}.adm-wrap .adm-tabbar .adm-maintabs button{padding:8px 6px;font-size:.74rem}.adm-wrap .adm-more-btn{padding:0 10px;font-size:.74rem}}
