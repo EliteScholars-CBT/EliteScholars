@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { makeApi, fmtDT, ago } from './adminApi';
 import { PERIODS } from './AdminRange';
+import StudentHover from './StudentHover';
 
 // Colour groups so the feed can be scanned at a glance.
 const CATS = [
@@ -79,7 +80,7 @@ export default function AdminActivity({ token, onAuthFail }) {
       <section className="adm-card">
         {items.length ? (
           <ul className="adm-timeline wide adm-cols2">
-            {items.map((a, i) => <li key={i} className={`${a.kind} cat-${catOf(a.type)}`}><time>{fmtDT(a.at)}<em>{ago(a.at)}</em></time><span><b>{a.who}</b> · {a.text}</span></li>)}
+            {items.map((a, i) => <li key={i} className={`${a.kind} cat-${catOf(a.type)}`}><time>{fmtDT(a.at)}<em>{ago(a.at)}</em></time><span><b>{a.email ? <StudentHover email={a.email} token={token}>{a.who}</StudentHover> : a.who}</b> · {a.text}</span></li>)}
           </ul>
         ) : <p className="adm-empty">{busy ? 'Loading…' : 'No activity in this period.'}</p>}
         {next && <button className="adm-more" disabled={busy} onClick={() => load(next)}>{busy ? 'Loading…' : 'Show older'}</button>}

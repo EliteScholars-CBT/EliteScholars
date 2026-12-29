@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import StudentHover from './StudentHover';
 import { makeApi, fmtDT, ago } from './adminApi';
 
 const FLAG = { explicit: ['Explicit words', '#DC2626'], scam: ['Money / scam offer', '#D97706'], link: ['Link', '#2563EB'], phone: ['Phone number', '#7C3AED'], adult: ['Nudity / adult photo', '#DC2626'], flagged: ['Flagged photo', '#DC2626'] };
@@ -57,7 +58,7 @@ export default function AdminSecurity({ token, onAuthFail, onOpenStudent }) {
               </button>
               {open === it.id && (
                 <div className="adm-item-body">
-                  <div className="adm-kv"><span>Student</span><b>{it.name} · {it.email}</b></div>
+                  <div className="adm-kv"><span>Student</span><b><StudentHover email={it.email} token={token}>{it.name}</StudentHover> · {it.email}</b></div>
                   <div className="adm-kv"><span>When</span><b>{fmtDT(it.at)}</b></div>
                   <div className="adm-kv"><span>Where</span><b>{WHERE[it.where] || it.where}{it.detail ? ` (${it.detail})` : ''}</b></div>
                   <div className="adm-kv"><span>Why stopped</span><b style={{ color: col }}>{fl}</b></div>
