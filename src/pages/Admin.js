@@ -12,6 +12,7 @@ import AdminBlog from '../components/AdminBlog';
 import AdminTeam from '../components/AdminTeam';
 import AdminPayroll from '../components/AdminPayroll';
 import AdminAloc from '../components/AdminAloc';
+import AdminTabBar from '../components/AdminTabBar';
 import AdminAI from '../components/AdminAI';
 import AdminAds from '../components/AdminAds';
 import AdminSecurity from '../components/AdminSecurity';
@@ -262,12 +263,7 @@ export default function Admin() {
 
       {!me && <div className="adm-card">Loading…</div>}
       {me && (
-      <div className="adm-tabs adm-maintabs adm-scroll" role="tablist">
-        {visibleTabs.map((t) => {
-          const n = t.badge ? t.badge.reduce((a, k) => a + unseen(k), 0) : 0;
-          return <button key={t.id} role="tab" className={cur === t.id ? 'on' : ''} onClick={() => { setView(t.id); if (t.badge) markSeen(t.badge); }}>{t.label}{n > 0 && <i className="adm-dot">{n > 9 ? '9+' : n}</i>}</button>;
-        })}
-      </div>
+      <AdminTabBar tabs={visibleTabs} cur={cur} badgeOf={(t) => (t.badge ? t.badge.reduce((a, k) => a + unseen(k), 0) : 0)} onPick={(t) => { setView(t.id); if (t.badge) markSeen(t.badge); }} />
       )}
 
       {cur === 'students' && <AdminStudents token={token} onAuthFail={authFail} />}
