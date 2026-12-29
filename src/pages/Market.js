@@ -16,7 +16,7 @@ function Top() {
   return (
     <nav className="mk-nav">
       <Link to="/" className="mk-brand"><img src="/android-chrome-192x192.png" alt="" width="34" height="34" />Elite<b>Scholars</b></Link>
-      <div className="mk-navlinks"><Link className="mk-btn ghost sm" to="/shop">Study books</Link><Link className="mk-btn ghost sm" to="/market/orders">My orders</Link><Link className="mk-btn sm" to="/merchants">Sell on Elite Scholars</Link></div>
+      <div className="mk-navlinks mk-navtop"><Link className="mk-btn ghost sm mk-hide-sm" to="/shop">Study books</Link><Link className="mk-btn ghost sm" to="/market/orders">My orders</Link><Link className="mk-btn sm" to="/merchants"><span className="mk-long">Sell on Elite Scholars</span><span className="mk-short">Sell</span></Link></div>
     </nav>
   );
 }

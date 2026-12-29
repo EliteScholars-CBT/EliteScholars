@@ -1,0 +1,16 @@
+/* Floating toasts: feedback messages stay visible at the top of the screen wherever the person has scrolled,
+   then fade away on their own after 10 seconds (tap one to dismiss it early). Same behaviour as the admin screen. */
+.sp-ok, .spt-ok, .hire-ok, .sch-ok, .gp-ok, .sg-ok, .mk-okmsg,
+.hire-err, .sch-err, .auth-error, .mk-err[role="alert"], .spt-err[role="alert"], .sp-err[role="alert"] {
+  position: fixed !important; top: 16px; left: 50%; right: auto; bottom: auto; z-index: 99999;
+  width: max-content; max-width: min(560px, calc(100vw - 24px)); margin: 0 !important; padding: 13px 18px;
+  border-radius: 14px; font-size: .95rem; font-weight: 600; line-height: 1.4; text-align: left;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .55); cursor: pointer; transform: translateX(-50%);
+  animation: esToast 10s ease forwards;
+}
+.sp-ok, .spt-ok, .hire-ok, .sch-ok, .gp-ok, .sg-ok, .mk-okmsg { background: #0f3a26 !important; border: 1px solid #22a366 !important; color: #b7f5d2 !important; }
+.hire-err, .sch-err, .auth-error, .mk-err[role="alert"], .spt-err[role="alert"], .sp-err[role="alert"] { background: #3b1219 !important; border: 1px solid #dc4a5a !important; color: #fecdd3 !important; }
+@keyframes esToast { 0% { opacity: 0; top: 0; } 4% { opacity: 1; top: 16px; } 94% { opacity: 1; top: 16px; } 100% { opacity: 0; top: 16px; visibility: hidden; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) { .sp-ok, .spt-ok, .hire-ok, .sch-ok, .gp-ok, .sg-ok, .mk-okmsg, .hire-err, .sch-err, .auth-error, .mk-err[role="alert"], .spt-err[role="alert"], .sp-err[role="alert"] { animation-name: esToastRM; } @keyframes esToastRM { 0%, 94% { opacity: 1; } 100% { opacity: 0; visibility: hidden; pointer-events: none; } } }
+/* The merchant "mk-toast" is already fixed; keep it above everything. */
+.mk-toast { z-index: 99999; }

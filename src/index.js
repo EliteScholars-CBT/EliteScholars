@@ -12,6 +12,7 @@ import { applyDataSaver } from './utils/dataSaver';
 import { lazyRetry, prefetchWhenIdle, RouteFallback, RouteBoundary } from './utils/lazyRetry';
 import { installNetworkRecovery } from './utils/networkRecover';
 import './styles/admin-bg.css';
+import './styles/toasts.css';
 
 installLoginPersistence();
 installSessionFetch();
@@ -19,6 +20,8 @@ installContentGuard();
 applyDataSaver();
 installChannelClicks();
 installNetworkRecovery();
+// Tap a floating message to dismiss it early.
+document.addEventListener('click', (e) => { const t = e.target && e.target.closest && e.target.closest('.sp-ok,.spt-ok,.hire-ok,.sch-ok,.gp-ok,.sg-ok,.mk-okmsg,.hire-err,.sch-err,.auth-error,.mk-err[role="alert"],.spt-err[role="alert"],.sp-err[role="alert"]'); if (t) t.style.display = 'none'; });
 
 // Every page except the landing page is downloaded only when it is opened (and retried on a weak connection), so the
 // first screen is small and fast. The app itself is fetched quietly in the background once the landing page is idle.
