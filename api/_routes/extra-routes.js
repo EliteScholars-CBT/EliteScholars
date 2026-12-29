@@ -4,6 +4,7 @@ import sales from "./sales.js";
 import adminSales from "./admin-sales.js";
 import salesSignup from "./sales-signup.js";
 import adminSalesSignups from "./admin-sales-signups.js";
+import adminAloc from "./admin-aloc.js";
 
 const withOp = (fn, op) => (req, res) => { req.query = { ...req.query, op }; return fn(req, res); };
 
@@ -20,6 +21,7 @@ export const EXTRA_ROUTES = {
   "admin/ads-review": withOp(ads, "admin-review"),
   "admin/ads-stop": withOp(ads, "admin-stop"),
   "admin/ads-settings": withOp(ads, "admin-settings"),
+  "admin/aloc": adminAloc,
   "sales/signup": salesSignup,
   "admin/sales-signups": adminSalesSignups,
   "sales/me": withOp(sales, "me"),
