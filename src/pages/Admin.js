@@ -11,6 +11,7 @@ import AdminStatus from '../components/AdminStatus';
 import AdminBlog from '../components/AdminBlog';
 import AdminTeam from '../components/AdminTeam';
 import AdminPayroll from '../components/AdminPayroll';
+import AdminAloc from '../components/AdminAloc';
 import AdminAI from '../components/AdminAI';
 import AdminAds from '../components/AdminAds';
 import AdminSecurity from '../components/AdminSecurity';
@@ -71,6 +72,7 @@ const TABS = [
   { id: 'reports', label: 'Reports', perms: ['reports'], badge: ['reports'] },
   { id: 'ai', label: 'AI keys', perms: ['ai'] },
   { id: 'payroll', label: 'Payroll', perms: [], owner: true },
+  { id: 'questions', label: 'Question bank', perms: [], owner: true },
   { id: 'team', label: 'Team', perms: [], owner: true },
 ];
 
@@ -284,6 +286,7 @@ export default function Admin() {
       {cur === 'prices' && <AdminPrices token={token} onAuthFail={authFail} />}
       {cur === 'ai' && <AdminAI token={token} onAuthFail={authFail} />}
       {cur === 'payroll' && <AdminPayroll token={token} onAuthFail={authFail} />}
+      {cur === 'questions' && <AdminAloc token={token} onAuthFail={authFail} />}
       {cur === 'team' && <AdminTeam token={token} onAuthFail={authFail} />}
       {cur === 'access' && <AdminAccess token={token} onAuthFail={authFail} />}
       {cur === 'messages' && <AdminMessages token={token} onAuthFail={authFail} />}

@@ -136,6 +136,7 @@
     { "source": "/api/admin/payroll-save", "destination": "/api/data?route=admin/payroll-save" },
     { "source": "/api/admin/payroll-pay", "destination": "/api/data?route=admin/payroll-pay" },
     { "source": "/api/admin/payroll-delete", "destination": "/api/data?route=admin/payroll-delete" },
+    { "source": "/api/admin/aloc", "destination": "/api/data?route=admin/aloc" },
     { "source": "/api/admin/team", "destination": "/api/data?route=admin/team" },
     { "source": "/api/admin/team-save", "destination": "/api/data?route=admin/team-save" },
     { "source": "/api/admin/team-reset", "destination": "/api/data?route=admin/team-reset" },
