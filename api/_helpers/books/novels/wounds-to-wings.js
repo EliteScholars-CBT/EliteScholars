@@ -4,7 +4,7 @@ export default {
   title: "Wounds to Wings: Study Guide",
   color: "#5B21B6",
   tint: "#EDE9FE",
-  tagline: "Plot summary, characters, themes, style and 30+ practice questions for Samuel Adekoya's Wounds to Wings.",
+  tagline: "Plot summary, close reading of chapters 5 to 11, characters, themes, style, picture guides and 100+ practice questions for Samuel Adekoya's Wounds to Wings.",
   chapters: [
     {
       id: "about-the-novel",
@@ -79,9 +79,9 @@ export default {
         { t: "h", x: "Chapter 3: The Tides" },
         { t: "p", x: "Uncle Deji travels abroad for about nine months on a business deal. Ade decides to learn graphic design under Mr Gideon and needs a laptop. He works at Mrs Deji's wholesale drinks shop, sells drinks at night, and receives small gifts from Mr Fredrick and Mr Gideon. Mrs Deji pays him in foodstuffs instead of cash, then orders him to quit his training and hawk on the street. Simi brings him a medicine book every Friday and tells him about her school counsellor, Mr Fredrick." },
         { t: "h", x: "Chapter 4: Reasons and Reality" },
-        { t: "p", x: "Mr Fredrick becomes Ade's mentor. He teaches time management with a sticky-note agenda, five-minute starts and SMART goals. He tells the story of a hunter who survives wounds from a wolf and wins the second time because his reasons were bigger than his reality. He says a scar is a healed wound whose story can inspire. He gives Ade a Nokia phone with a memory card. After Uncle Deji returns, a golden necklace disappears, a white powder is found in Ade's bag, and Ade is thrown out." },
+        { t: "p", x: "Mr Fredrick becomes Ade's mentor. He teaches time management with a sticky-note agenda, five-minute starts and SMART goals. He tells the story of a hunter who survives wounds from a wolf and wins the second time because his reasons were bigger than his reality. He says a scar is a healed wound whose story can inspire. He gives Ade a Nokia phone with a memory card. After Uncle Deji returns, a golden bracelet goes missing, cocaine is found in Ade's bag, and Ade is thrown out." },
         { t: "h", x: "Chapter 5: Through the Milestone" },
-        { t: "p", x: "Ade walks the streets looking for work and finds Mr Fredrick's flat rented to strangers. He rests at Pathfinder Orphanage, where his mother grew up and his parents met. His old friend Jerry picks him up with three men, reveals a gang of robbers and invites him in. Ade refuses, a gun is pressed to his head, and Jerry lets him go. He flees to a hotel gate, overhears a man named Dominic talking about a killing, and falls asleep." },
+        { t: "p", x: "Ade walks the streets looking for work and finds Mr Fredrick's flat rented to strangers. He rests at Pathfinder Orphanage, where his mother grew up and his parents met. His secondary-school friend Jerry picks him up, feeds him, then reveals that he is a cocaine dealer and armed robber with a gang, and invites Ade to join. Ade refuses, a gun is pressed to his head, and Jerry lets him go. He flees to a hotel gate, overhears a man named Dominic talking about a killing, and falls asleep." },
         { t: "fig", svg: `<svg viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Timeline of chapters one to five"><rect width="640" height="200" fill="#FAF7FF"/><line x1="40" y1="100" x2="600" y2="100" stroke="#5B21B6" stroke-width="4"/><g font-family="Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" fill="#2b2118"><circle cx="70" cy="100" r="12" fill="#5B21B6"/><text x="70" y="75">Father dies</text><text x="70" y="135">Ch 1-2</text><circle cx="190" cy="100" r="12" fill="#7C3AED"/><text x="190" y="75">Skill and shop</text><text x="190" y="135">Ch 3</text><circle cx="320" cy="100" r="12" fill="#A78BFA"/><text x="320" y="75">Mentor, then expelled</text><text x="320" y="135">Ch 4</text><circle cx="450" cy="100" r="12" fill="#C4B5FD"/><text x="450" y="75">Orphanage, Jerry</text><text x="450" y="135">Ch 5</text><circle cx="570" cy="100" r="12" fill="#F59E0B"/><text x="570" y="75">Hotel gate</text><text x="570" y="135">Ch 5-6</text></g></svg>`, cap: "The first half of the book moves from loss, through struggle, to a turning point at the hotel gate." },
         { t: "tip", x: "When a question asks what happened 'after' or 'before' an event, locate it on the chapter timeline first. Most wrong answers belong to a different chapter." },
         { t: "trap", x: "Do not confuse the helpers and the harmers. Simi and Mr Fredrick help Ade. Mrs Deji and David harm him. Jerry tempts him, and Ade refuses." },
@@ -115,7 +115,7 @@ export default {
         { t: "h", x: "Chapter 10: The Cost of Freedom" },
         { t: "p", x: "At the prison, Ade counsels Jimmy, an artist with a drug habit, and teaches him to replace a habit instead of fighting it. In the high-risk wing, he finds Jerry, injured and full of regret." },
         { t: "h", x: "Chapter 11: Collision" },
-        { t: "p", x: "Simi tells Ade that her mother has lost her sight in both eyes after a failed surgery and that the family has fallen into debt. Ade gathers a team and operates. Mrs Deji slowly recovers some sight, recognises Ade, and apologises. Ade forgives her. Uncle Deji, ashamed, weeps and embraces him. The book ends with a message from someone Ade helped, thanking him for changing their life." },
+        { t: "p", x: "Simi tells Ade that her mother has lost her sight in both eyes after a failed surgery and that the family has fallen into debt. Ade gathers a team and operates. Mrs Deji slowly recovers some sight, recognises Ade, and apologises. Ade forgives her. Uncle Deji, ashamed, weeps and embraces him. The book ends with a message from someone Ade has helped, who says he is now building new habits and has a renewed purpose." },
         { t: "compare", left: { title: "Ade at the start", items: ["Orphaned and guilty", "Dependent on relatives", "Misjudged and abused", "Dream on paper only"] }, right: { title: "Ade at the end", items: ["Adopted and loved", "A surgeon and hospital founder", "Forgiving and generous", "Dream achieved and shared"] } },
         { t: "tip", x: "Notice the pattern of payoffs. A phone gift saves Mrs Bunmi. A childhood dream saves Mrs Deji's sight. The people who hurt him end up needing his help." },
         { t: "trap", x: "Mrs Bunmi, not Mrs Deji, adopts Ade. Do not mix their names." },
@@ -164,8 +164,8 @@ export default {
         ], cap: "People who shape the middle of the book." },
         { t: "h", x: "Others" },
         { t: "kp", title: "Minor characters to know", items: [
-          "**Jerry:** Ade's talent-hunt friend who turns to crime; ends in prison full of regret.",
-          "**Jimmy:** prison artist whose drawing is titled 'Home Away'; struggles with a drug habit.",
+          "**Jerry:** Ade's secondary-school friend, a javelin champion at school, who turns to drug dealing and armed robbery; ends in the prison's high-risk wing full of regret.",
+          "**Jimmy:** prison artist whose drawing is titled 'Home Away from Home'; serving 15 years for cocaine; struggles with the habit.",
           "**Officer Duke and Officer Otche:** prison officers who guide the visit.",
           "**Dr Eze, Dr Ahmad, Dr Amaka, Kayode:** members of Ade's surgical team.",
           "**Mr Moses:** manager of Mrs Deji's drinks shop."
@@ -179,7 +179,7 @@ export default {
         ] },
         { t: "mcq", items: [
           { q: "Who is Mr Nagoma?", o: ["A kind driver and gateman from Katsina", "Ade's uncle", "A judge", "A surgeon"], a: 0, why: "He welcomes Ade at the hotel gate." },
-          { q: "Which character is a prison artist?", o: ["Jimmy", "Jerry", "Dominic", "David"], a: 0, why: "Jimmy drew the 'Home Away' picture." },
+          { q: "Which character is a prison artist?", o: ["Jimmy", "Jerry", "Dominic", "David"], a: 0, why: "Jimmy drew the 'Home Away from Home' picture." },
           { q: "Who is the counsellor at Simi's school?", o: ["Mr Fredrick", "Mr Gideon", "Barrister Jide", "Mr Moses"], a: 0, why: "Mr Fredrick counsels and mentors Ade." },
           { q: "Which character betrays Mrs Bunmi in court?", o: ["Zani", "Amaka", "Simi", "Margret"], a: 0, why: "Zani testifies against her." }
         ] }

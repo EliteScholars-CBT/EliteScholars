@@ -20,6 +20,6 @@ export const BOOK_PARTS = {
     "accounting": join(() => import("./jamb/accounting.js"), () => import("./jamb/accounting.2.js"), () => import("./jamb/accounting.3.js")),
   },
   "wounds-to-wings": {
-    "wounds-to-wings": () => import("./novels/wounds-to-wings.js"),
+    "wounds-to-wings": join(() => import("./novels/wounds-to-wings.js"), () => import("./novels/wounds-to-wings.2.js")),
   },
 };
