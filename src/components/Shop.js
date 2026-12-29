@@ -54,9 +54,11 @@ export default function Shop({ userEmail, name, premiumUser, onPremiumActivated 
   // Pay in-app (Flutterwave); fall back to the old external link if that fails.
   const buyItem = async (item) => {
     if (buying) return;
+    if (item.bookId && owned[item.bookId]) { nav(`/read/${item.bookId}`); return; } // already bought: open it, never charge twice
     setBuyErr(''); setBuying(item.id);
     try {
       const r = await initiatePayment({ email: userEmail, name, item: item.id });
+      if (r && r.owned) { setBuying(''); nav(`/read/${r.bookId || item.bookId}`); return; }
       if (r && r.success && r.paymentLink) { window.location.href = r.paymentLink; return; }
       if (item.link) { window.open(item.link, '_blank', 'noopener'); }
       else setBuyErr((r && r.error) || 'Could not start payment. Try again.');

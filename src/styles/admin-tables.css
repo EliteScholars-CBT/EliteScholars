@@ -15,3 +15,8 @@
 .adm-mail-opts-wide .adm-mail-lbl small { color: var(--mut); font-size: .78rem; font-weight: 400; }
 .adm-send-btn { margin-top: 6px; min-width: 150px; }
 @media (max-width: 520px) { .adm-send-btn { width: 100%; } .adm-dtable { font-size: .82rem; } }
+
+/* Safety net on phones: a wide table scrolls sideways inside its card instead of stretching the whole page. */
+.adm-wrap .adm-card, .adm-wrap .sp-card, .adm-wrap .adm-grid > * { min-width: 0; max-width: 100%; }
+.adm-wrap table:not(.adm-dtable) { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.adm-wrap .adm-table, .adm-wrap .adm-list { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }

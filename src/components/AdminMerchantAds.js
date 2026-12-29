@@ -16,7 +16,7 @@ export default function AdminMerchantAds({ token, onAuthFail }) {
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState('pending');
   const [notes, setNotes] = useState({});
-  const [cfg, setCfg] = useState({ ratePerDay: 0, maxDays: 30, enabled: true });
+  const [cfg, setCfg] = useState({ ratePerDay: 0, cpm: 0, maxDays: 30, enabled: true });
 
   const call = useCallback(async (op, body) => {
     const r = await fetch(`/api/data?route=admin/ads-${op}`, { method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -53,10 +53,11 @@ export default function AdminMerchantAds({ token, onAuthFail }) {
 
       <div className="sp-card sp-inline"><h2 style={{ width: '100%', margin: 0 }}>Ad settings</h2>
         <label>Price per day (N)<input type="number" min="0" value={cfg.ratePerDay} onChange={(e) => setCfg({ ...cfg, ratePerDay: e.target.value })} /></label>
+        <label>Price per 1,000 views (N)<input type="number" min="0" value={cfg.cpm === undefined ? 0 : cfg.cpm} onChange={(e) => setCfg({ ...cfg, cpm: e.target.value })} /></label>
         <label>Longest ad (days)<input type="number" min="1" max="365" value={cfg.maxDays} onChange={(e) => setCfg({ ...cfg, maxDays: e.target.value })} /></label>
         <label>Ads<select value={cfg.enabled ? 'on' : 'off'} onChange={(e) => setCfg({ ...cfg, enabled: e.target.value === 'on' })}><option value="on">Running</option><option value="off">Switched off</option></select></label>
-        <button type="button" className="sp-btn" disabled={busy} onClick={() => run('settings', { ratePerDay: Number(cfg.ratePerDay), maxDays: Number(cfg.maxDays), enabled: cfg.enabled })}>Save settings</button>
-        <p className="sp-hint" style={{ width: '100%' }}>A price of 0 is a free launch offer. When the price is above 0, the cost is taken from the merchant's earnings balance when you approve the ad.</p>
+        <button type="button" className="sp-btn" disabled={busy} onClick={() => run('settings', { ratePerDay: Number(cfg.ratePerDay), cpm: Number(cfg.cpm) || 0, maxDays: Number(cfg.maxDays), enabled: cfg.enabled })}>Save settings</button>
+        <p className="sp-hint" style={{ width: '100%' }}>A price of 0 is a free launch offer. Merchants who choose a number of views pay the price per 1,000 views; those who choose days pay the price per day. When the price is above 0, the cost is taken from the merchant's earnings balance when you approve the ad.</p>
       </div>
 
       <nav className="sp-nav">
