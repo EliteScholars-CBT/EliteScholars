@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { makeApi, fmtDT, ago, localToISO } from './adminApi';
 import { fmtN, fmtNaira } from './AdminCharts';
+import StudentHover from './StudentHover';
 
 const SEEN = [['', 'Any time'], ['online', 'Online now (15 min)'], ['1h', 'Last hour'], ['24h', 'Last 24 hours'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['inactive7d', 'Gone 7+ days'], ['inactive30d', 'Gone 30+ days'], ['never', 'Never opened'], ['custom', 'Pick date & time…']];
 const SORT = [['last_seen', 'Last seen'], ['xp', 'XP'], ['joined', 'Joined'], ['streak', 'Streak'], ['quizzes', 'Quizzes'], ['level', 'Level'], ['login', 'Last login']];
@@ -112,7 +113,7 @@ export default function AdminStudents({ token, onAuthFail }) {
           <div key={s.email} className={`adm-item ${open === s.email ? 'open' : ''}`}>
             <button className="adm-item-head" onClick={() => setOpen(open === s.email ? '' : s.email)} aria-expanded={open === s.email}>
               <span className="adm-av">{String(s.name).charAt(0).toUpperCase()}</span>
-              <span className="adm-item-main"><b>{s.name}</b><small>{s.username ? `@${s.username} · ` : ''}{s.email}</small></span>
+              <span className="adm-item-main"><b><StudentHover email={s.email} token={token}>{s.name}</StudentHover></b><small>{s.username ? `@${s.username} · ` : ''}{s.email}</small></span>
               <span className="adm-item-side">
                 <b>{fmtN(s.xp)} XP</b>
                 <small className={Date.now() - new Date(s.lastActive || 0).getTime() < 900000 ? 'adm-live' : ''}>{s.lastActive ? `${fmtDT(s.lastActive)} · ${ago(s.lastActive)}` : 'never seen'}</small>
