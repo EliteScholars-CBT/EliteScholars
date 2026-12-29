@@ -157,3 +157,14 @@
   .mk-navlinks .mk-btn.ghost.sm[href="/market"] { font-size: 0; }
   .mk-navlinks .mk-btn.ghost.sm[href="/market"]::after { font-size: 11.5px; }
 }
+
+/* Marketplace top bar on phones: brand on the first row, the three links share the second row. */
+@media (max-width: 640px) {
+  .mk-nav:has(a[href="/market/orders"]) { flex-wrap: wrap; row-gap: 8px; padding: 12px 0 8px; }
+  .mk-navlinks:has(a[href="/market/orders"]) { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; }
+  .mk-navlinks:has(a[href="/market/orders"]) .mk-btn.sm { flex: 1 1 0; min-width: 0; padding: 10px 6px; font-size: 12px; white-space: nowrap; }
+  .mk-navlinks a.mk-btn.sm[href="/merchants"]:not(.ghost) { font-size: 0; }
+  .mk-navlinks a.mk-btn.sm[href="/merchants"]:not(.ghost)::after { content: 'Sell with us'; font-size: 12px; }
+  .mk-navlinks a.mk-btn.sm[href="/shop"] { font-size: 0; }
+  .mk-navlinks a.mk-btn.sm[href="/shop"]::after { content: 'Study books'; font-size: 12px; }
+}
