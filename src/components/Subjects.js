@@ -126,27 +126,17 @@ export default function Subjects({
 
   // ── Build JAMB subject list for grid (used in CBT + Learn modes) ─────────
   // Replaces the old flat-list card layout for JAMB CBT mode.
+  // Every subject JAMB students can take: the original nine plus the ones shared from the WAEC syllabus.
   const getJambGridSubjects = () => {
     const learnBank = JAMB_LEARN;
-    if (mode === 'learn') {
-      // Learn mode: show subjects that have study notes
-      return Object.entries(SUBJ)
-        .filter(([id]) => id !== 'novel')
-        .filter(([id]) => (learnBank[id] || []).length > 0)
-        .map(([id, meta]) => ({ id, ...meta }));
-    }
-    if (mode === 'flashcard') {
-      return Object.entries(SUBJ)
-        .filter(([id]) => id !== 'novel')
-        .filter(([id]) => getDeck(id, examType).length > 0)
-        .map(([id, meta]) => ({ id, ...meta }));
-    }
-    // CBT mode: show subjects that have questions (jamb QB or waec QB fallback)
-    const subs = Object.entries(SUBJ)
-      .filter(([id]) => id !== 'novel')
-      .filter(([id]) => hasQuestions(id))
-      .map(([id, meta]) => ({ id, ...meta }));
-    return subs;
+    const all = [
+      ...Object.entries(SUBJ).filter(([id]) => id !== 'novel').map(([id, meta]) => ({ id, ...meta })),
+      ...WAEC_SUBJECTS.filter((x) => Object.prototype.hasOwnProperty.call(learnBank, x.id) && !SUBJ[x.id]),
+    ];
+    if (mode === 'learn') return all.filter((x) => (learnBank[x.id] || []).length > 0);
+    if (mode === 'flashcard') return all.filter((x) => getDeck(x.id, examType).length > 0);
+    // CBT: subjects that have questions (JAMB bank, with the WAEC bank as a safety net)
+    return all.filter((x) => hasQuestions(x.id));
   };
 
   // ── JAMB novel card (CBT and Flash). Wounds to Wings is live: tapping it opens the practice or the cards. ──

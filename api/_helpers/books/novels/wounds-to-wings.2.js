@@ -1,3 +1,4 @@
+import { HERO } from "../art/w2w.js";
 // Wounds to Wings: study guide, part 2. Close reading of chapters 5 to 11, with pictures.
 // Written in our own words from a reading of the book. Quotations are kept to a few words.
 const F = "font-family=\"Arial, Helvetica, sans-serif\"";
@@ -88,6 +89,7 @@ export default {
   chapters: [
     {
       id: "close-reading-5-7",
+      hero: HERO["close-reading-5-7"],
       title: "Close Reading, Part One: Chapters 5 to 7",
       goal: "After this chapter you can give the detail examiners ask about in the orphanage, Jerry's house, the hotel gate and the courtroom, and name every person in the trial.",
       blocks: [
@@ -150,6 +152,7 @@ export default {
     },
     {
       id: "close-reading-8-11",
+      hero: HERO["close-reading-8-11"],
       title: "Close Reading, Part Two: Chapters 8 to 11",
       goal: "After this chapter you can explain the poisoning case, the adoption, Mrs Bunmi's marriage lessons, Jimmy's habit plan and the eye surgery, with the names and numbers questions use.",
       blocks: [
@@ -223,6 +226,7 @@ export default {
     },
     {
       id: "lessons-map",
+      hero: HERO["lessons-map"],
       title: "Lessons, Sayings and Who Said Them",
       goal: "After this chapter you can match every major lesson and saying in chapters 5 to 11 to the speaker and the scene.",
       blocks: [
@@ -269,6 +273,7 @@ export default {
     },
     {
       id: "names-and-numbers",
+      hero: HERO["names-and-numbers"],
       title: "Names, Numbers and Spot-the-Difference",
       goal: "After this chapter you can answer quickly on who, where, how many and which, and avoid the traps where two names or numbers look alike.",
       blocks: [
