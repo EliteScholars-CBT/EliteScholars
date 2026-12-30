@@ -1,3 +1,4 @@
+import { HERO } from "../art/w2w.js";
 export default {
   id: "wounds-to-wings",
   subject: "Wounds to Wings",
@@ -8,6 +9,7 @@ export default {
   chapters: [
     {
       id: "about-the-novel",
+      hero: HERO["about-the-novel"],
       title: "About the Novel and How to Study It",
       goal: "After this chapter you can say what the novel is about in three sentences, name its author and narrator, and plan how to study it for the exam.",
       blocks: [
@@ -62,6 +64,7 @@ export default {
     },
     {
       id: "the-story-part-one",
+      hero: HERO["the-story-part-one"],
       title: "The Story, Part One: Loss and Struggle (Chapters 1 to 5)",
       goal: "After this chapter you can retell the first half of the novel in order, with the key person in each scene.",
       blocks: [
@@ -101,6 +104,7 @@ export default {
     },
     {
       id: "the-story-part-two",
+      hero: HERO["the-story-part-two"],
       title: "The Story, Part Two: Rescue and Rise (Chapters 6 to 11)",
       goal: "After this chapter you can retell the second half of the novel in order and explain how each chapter pays off the first half.",
       blocks: [
@@ -134,6 +138,7 @@ export default {
     },
     {
       id: "characters",
+      hero: HERO["characters"],
       title: "Characters",
       goal: "After this chapter you can name the main characters, say who each one is, and state what each one shows about the book's message.",
       blocks: [
@@ -187,6 +192,7 @@ export default {
     },
     {
       id: "themes",
+      hero: HERO["themes"],
       title: "Themes and Messages",
       goal: "After this chapter you can name the main themes, give evidence from the story for each, and state the author's message.",
       blocks: [
@@ -232,6 +238,7 @@ export default {
     },
     {
       id: "style-and-setting",
+      hero: HERO["style-and-setting"],
       title: "Style, Setting and Technique",
       goal: "After this chapter you can describe the point of view, tone, language and settings, and name the devices used.",
       blocks: [
@@ -280,6 +287,7 @@ export default {
     },
     {
       id: "practice",
+      hero: HERO["practice"],
       title: "Practice: Exam-Style Questions and Revision Plan",
       goal: "After this chapter you can test yourself under exam conditions and plan your last week of revision.",
       blocks: [

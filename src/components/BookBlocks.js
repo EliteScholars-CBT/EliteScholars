@@ -184,6 +184,7 @@ export default function BookChapter({ chapter, number }) {
           {chapter.goal && <p className="bk-opener-g">{inline(chapter.goal)}</p>}
         </div>
       </header>
+      {chapter.hero && <div className="bk-hero" dangerouslySetInnerHTML={{ __html: safeSvg(chapter.hero) }} />}
       {chapter.blocks.map((b, i) => <Block key={i} b={b} />)}
     </article>
   );
