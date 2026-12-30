@@ -246,3 +246,7 @@
 /* The page edge is just white paper. */
 .b3d-edge { background: #fff !important; }
 .b3d-tab { display: none !important; }
+
+/* Picture under the chapter title, so a chapter never opens on bare white. */
+.bk-hero { margin: -22px -22px 22px; line-height: 0; }
+.bk-hero svg { display: block; width: 100%; height: auto; max-height: 260px; }
