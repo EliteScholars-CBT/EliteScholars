@@ -66,7 +66,7 @@ const subjectIds = (examType) => {
   if (examType === 'waec') return WAEC_SUBJECTS.map((s) => s.id);
   if (examType === 'neco') return NECO_SUBJECTS.map((s) => s.id);
   if (examType === 'gst') return GST_SUBJECTS.map((s) => s.id);
-  return [...Object.keys(SUBJ), 'further_maths', 'crs', 'commerce', 'geography', 'agric_science']; // jamb
+  return [...Object.keys(SUBJ), 'further_maths', 'crs', 'commerce', 'geography', 'agric_science', 'visual_arts', 'food_nutrition', 'marketing', 'citizenship', 'digital_tech']; // jamb
 };
 
 let logged = false;

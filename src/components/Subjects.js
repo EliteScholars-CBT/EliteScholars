@@ -32,6 +32,10 @@ const MODE_DESC = {
 };
 
 // Grid exams always use grid layout regardless of mode
+// Subjects with content that are not in the WAEC grid list.
+const EXTRA_JAMB = [
+  { id: 'digital_tech', label: 'Digital Technology', icon: '💻', color: '#334155', bg: '#E2E8F0' },
+];
 const GRID_EXAMS = ['waec', 'neco', 'gst'];
 
 export default function Subjects({
@@ -132,26 +136,13 @@ export default function Subjects({
     const all = [
       ...Object.entries(SUBJ).filter(([id]) => id !== 'novel').map(([id, meta]) => ({ id, ...meta })),
       ...WAEC_SUBJECTS.filter((x) => Object.prototype.hasOwnProperty.call(learnBank, x.id) && !SUBJ[x.id]),
+      ...EXTRA_JAMB,
     ];
     if (mode === 'learn') return all.filter((x) => (learnBank[x.id] || []).length > 0);
     if (mode === 'flashcard') return all.filter((x) => getDeck(x.id, examType).length > 0);
     // CBT: subjects that have questions (JAMB bank, with the WAEC bank as a safety net)
     return all.filter((x) => hasQuestions(x.id));
   };
-
-  // JAMB subjects we do not have content for yet: shown dimmed as "Coming soon" so the full list is visible.
-  const JAMB_SOON = [
-    { id: 'irs', label: 'Islamic Studies', icon: '🕌', color: '#0F766E', bg: '#CCFBF1' },
-    { id: 'history', label: 'History', icon: '🏺', color: '#92400E', bg: '#FEF3C7' },
-    { id: 'yoruba', label: 'Yoruba', icon: '🗣️', color: '#7C3AED', bg: '#EDE9FE' },
-    { id: 'igbo', label: 'Igbo', icon: '🗣️', color: '#065F46', bg: '#DCFCE7' },
-    { id: 'hausa', label: 'Hausa', icon: '🗣️', color: '#1D4ED8', bg: '#DBEAFE' },
-    { id: 'fine_art', label: 'Fine Art', icon: '🎨', color: '#BE185D', bg: '#FCE7F3' },
-    { id: 'home_econs', label: 'Home Economics', icon: '🍲', color: '#B91C1C', bg: '#FEE2E2' },
-    { id: 'computer', label: 'Computer Studies', icon: '💻', color: '#334155', bg: '#E2E8F0' },
-    { id: 'civic', label: 'Civic Education', icon: '🪪', color: '#4338CA', bg: '#E0E7FF' },
-    { id: 'french', label: 'French', icon: '🇫🇷', color: '#1E40AF', bg: '#E0E7FF' },
-  ];
 
   // ── JAMB novel card (CBT and Flash). Wounds to Wings is live: tapping it opens the practice or the cards. ──
   const showNovel = mode !== 'learn';
@@ -263,7 +254,7 @@ export default function Subjects({
                   if (mode === 'learn') return ((gridLearn || {})[x.id] || []).length > 0; // needs study topics
                   return poolSize(examType, x.id) > 0; // CBT: hide subjects with 0 questions
                 })
-              : [...getJambGridSubjects(), ...(mode === 'flashcard' ? [] : JAMB_SOON.map((x) => ({ ...x, soon: true })))];
+              : getJambGridSubjects();
             const cardQB       = isGridExam ? gridQB : QB;
             const cardLearn    = isGridExam ? gridLearn : (JAMB_LEARN);
 

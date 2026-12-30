@@ -68,10 +68,13 @@ export const JAMB_LEARN = {
   geography: WAEC_LEARN.geography,
   agric_science: WAEC_LEARN.agric_science,
 
-  // NOTE: civic, visual_arts, food_nutrition, marketing, digital_tech,
-  // citizenship are intentionally NOT included — they are not part of the
-  // JAMB UTME syllabus. If you decide JAMB should support any of these,
-  // just add a line here, e.g.: civic: WAEC_LEARN.civic,
+  // The remaining WAEC subjects the app has content for are offered to JAMB students too.
+  civic: WAEC_LEARN.civic,
+  visual_arts: WAEC_LEARN.visual_arts,
+  food_nutrition: WAEC_LEARN.food_nutrition,
+  marketing: WAEC_LEARN.marketing,
+  digital_tech: WAEC_LEARN.digital_tech,
+  citizenship: WAEC_LEARN.citizenship,
 };
 
 // Re-export individual QB arrays
