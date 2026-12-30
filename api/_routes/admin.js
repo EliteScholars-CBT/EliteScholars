@@ -5,6 +5,7 @@ import { sendOk, sendErr, sendMethodNotAllowed, setCors, readBody } from "../_he
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 import { checkRateLimit } from "../_helpers/rateLimit.js";
 import { verifyPassword } from "../_helpers/hash.js";
+import { buildInsights } from "../_helpers/adminInsights.js";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 const SUB_TTL_MS = 6 * 60 * 60 * 1000;
@@ -180,59 +181,6 @@ function aggregate(rows, from, to, bucket) {
 }
 
 const sum = (a) => a.reduce((x, y) => x + y, 0);
-const pct = (cur, prev) => (prev > 0 ? Math.round(((cur - prev) / prev) * 100) : cur > 0 ? null : 0);
-const pctOf = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
-
-function buildInsights(d) {
-  const out = [];
-  const add = (tone, text) => out.push({ tone, text });
-  const k = d.kpis;
-  const trend = (name, key, fmt = (x) => x) => {
-    const c = pct(k[key].v, k[key].prev);
-    if (c === null) add("good", `${name} appeared this period (${fmt(k[key].v)}) with none in the previous one.`);
-    else if (Math.abs(c) >= 10 && (k[key].v + k[key].prev) >= 5) add(c > 0 ? "good" : "warn", `${name} ${c > 0 ? "rose" : "fell"} ${Math.abs(c)}% versus the previous period (${fmt(k[key].prev)} to ${fmt(k[key].v)}).`);
-  };
-  trend("New signups", "signups");
-  trend("Active students", "active");
-  trend("Completed quizzes", "quizzes");
-  trend("Revenue", "revenue", (x) => "₦" + Number(x).toLocaleString("en-NG"));
-
-  const hrs = d.hours, tot = sum(hrs);
-  if (tot >= 30) {
-    const peak = hrs.indexOf(Math.max(...hrs));
-    const wd = d.weekdays, pd = wd.indexOf(Math.max(...wd));
-    const names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    const hh = (h) => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
-    add("info", `Students are busiest around ${hh(peak)} on ${names[pd]}s (Nigerian time). Schedule reminders, posts and challenges just before that window.`);
-  }
-  if (d.funnel.quizStarted >= 10) {
-    const rate = pctOf(d.funnel.quizCompleted, d.funnel.quizStarted);
-    if (rate < 60) add("warn", `Only ${rate}% of started quizzes are finished. Many students leave midway; shorter quizzes or a saved-progress prompt could help.`);
-    else if (rate >= 80) add("good", `${rate}% of started quizzes are completed, which shows strong engagement once students begin.`);
-  }
-  if (d.activation.newStudents >= 5) {
-    const a = pctOf(d.activation.activated, d.activation.newStudents);
-    add(a < 50 ? "warn" : "good", `${a}% of new students did something in the app after signing up (${d.activation.activated} of ${d.activation.newStudents}). ${a < 50 ? "Many register and never come back; a welcome flow or first-day reminder should lift this." : "Signups are turning into real use."}`);
-  }
-  if (d.returning.total >= 5) {
-    const r = pctOf(d.returning.returning, d.returning.total);
-    add("info", `${r}% of active students signed up before this period (returning); ${100 - r}% are new.`);
-  }
-  if (k.signups.v >= 5 && k.payments.v >= 0) {
-    const c = ((k.payments.v / k.signups.v) * 100).toFixed(1);
-    add("info", `${k.payments.v} payment${k.payments.v === 1 ? "" : "s"} against ${k.signups.v} new signups (${c}%). This is a rough conversion signal, since buyers may have joined earlier.`);
-  }
-  if (d.referralSignups >= 3 && k.signups.v > 0) add("good", `${pctOf(d.referralSignups, k.signups.v)}% of signups came through referral links.`);
-  if (d.pwa.shown >= 10) {
-    const r = pctOf(d.pwa.installed, d.pwa.shown);
-    add(r < 5 ? "warn" : "info", `Install banner: ${d.pwa.installed} installs from ${d.pwa.shown} views (${r}%).${r < 5 ? " Try a clearer benefit line or show it after a good result, like finishing a quiz." : ""}`);
-  }
-  const lf = (d.security.find((s) => s.name === "login_failed") || {}).count || 0;
-  if (lf >= 20) add("warn", `${lf} failed logins in this period. Worth watching for password-guessing attempts.`);
-  if (d.topSubjects[0] && d.topSubjects[0].count >= 5) add("info", `${d.topSubjects[0].name} is the most-played subject (${d.topSubjects[0].count} quiz starts).`);
-  if (!out.length) add("info", "Not enough activity in this period to draw conclusions yet. Pick a wider range or check back as data builds up.");
-  return out.slice(0, 9);
-}
 
 async function buildStats(q) {
   const sb = getSupabase();
