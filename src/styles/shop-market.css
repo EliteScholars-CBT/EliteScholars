@@ -40,3 +40,17 @@ body.light-mode .shm-tabs.shm-app a { color: #3b2a66; background: rgba(109, 40, 
 .shm-tabs a:hover { background: rgba(124, 58, 237, 0.22); }
 .shm-tabs a.on, body.light-mode .shm-tabs.shm-app a.on, .shm-tabs.shm-pub a.on { background: #6d28d9; border-color: #6d28d9; color: #fff; }
 #shop-books { scroll-margin-top: 70px; }
+
+/* Dark / light mode text: the sections used to inherit a dark colour on the dark app background. */
+body.dark-mode .shm-sec { color: #ece7ff; }
+body.light-mode .shm-sec { color: #1e1535; }
+body.dark-mode .shp-main .shm-sec, body.light-mode .shp-main .shm-sec { color: inherit; }
+body.dark-mode .shm-head p, body.dark-mode .shm-by, body.dark-mode .shm-note { opacity: 1; color: #c9bff0; }
+body.dark-mode .shm-link, body.dark-mode .shm-price, body.dark-mode .shm-note a { color: #b79cff; }
+body.dark-mode .shm-chip { color: #d8c8ff; background: rgba(167, 139, 250, 0.22); }
+body.dark-mode .shm-chip.ok { color: #6ee7b7; }
+body.dark-mode .shm-card, body.dark-mode .shm-ord { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.16); }
+body.dark-mode .shm-dots li { color: #c9bff0; opacity: 0.8; }
+body.dark-mode .shm-dots li.done, body.dark-mode .shm-dots li.now { color: #fff; opacity: 1; }
+body.dark-mode .shop-footer-note, body.dark-mode .shop-plans-note { color: #b8a9e8 !important; }
+body.light-mode .shop-footer-note { color: #5b4b86; }

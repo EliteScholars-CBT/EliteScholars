@@ -169,3 +169,12 @@
   .mk-navtop .mk-short { display: inline; }
 }
 @media (max-width: 360px) { .mk-nav .mk-brand img { display: none; } .mk-nav .mk-brand { font-size: 14px; } }
+
+/* Phones: two category cards per row. */
+@media (max-width: 640px) {
+  .mkx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mkx-tile { min-height: 124px; padding: 14px 12px 12px; border-radius: 18px; }
+  .mkx-tile .ic { width: 38px; height: 38px; border-radius: 12px; }
+  .mkx-tile b { font-size: 14.5px; }
+  .mkx-tile small { font-size: 11.5px; }
+}
