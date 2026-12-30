@@ -62,19 +62,13 @@ export const JAMB_LEARN = {
   accounting: JAMB_LEARN_ACCOUNTING,
 
   // ── JAMB syllabus subjects shared directly from WAEC_LEARN ───────────────
-  further_maths: WAEC_LEARN.further_maths,
   crs: WAEC_LEARN.crs,
   commerce: WAEC_LEARN.commerce,
   geography: WAEC_LEARN.geography,
   agric_science: WAEC_LEARN.agric_science,
 
-  // The remaining WAEC subjects the app has content for are offered to JAMB students too.
-  civic: WAEC_LEARN.civic,
-  visual_arts: WAEC_LEARN.visual_arts,
-  food_nutrition: WAEC_LEARN.food_nutrition,
-  marketing: WAEC_LEARN.marketing,
-  digital_tech: WAEC_LEARN.digital_tech,
-  citizenship: WAEC_LEARN.citizenship,
+  // Only subjects on the JAMB UTME syllabus are listed here (and in the JAMB subject grid).
+  // Not UTME subjects, so left out: visual_arts, food_nutrition, marketing, digital_tech, citizenship, civic, further_maths.
 };
 
 // Re-export individual QB arrays

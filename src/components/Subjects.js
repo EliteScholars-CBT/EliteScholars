@@ -32,10 +32,8 @@ const MODE_DESC = {
 };
 
 // Grid exams always use grid layout regardless of mode
-// Subjects with content that are not in the WAEC grid list.
-const EXTRA_JAMB = [
-  { id: 'digital_tech', label: 'Digital Technology', icon: '💻', color: '#334155', bg: '#E2E8F0' },
-];
+// Only subjects on the JAMB UTME syllabus are offered to JAMB students.
+const UTME_IDS = ['english', 'mathematics', 'physics', 'chemistry', 'biology', 'economics', 'government', 'literature', 'accounting', 'commerce', 'geography', 'crs', 'agric_science'];
 const GRID_EXAMS = ['waec', 'neco', 'gst'];
 
 export default function Subjects({
@@ -136,8 +134,7 @@ export default function Subjects({
     const all = [
       ...Object.entries(SUBJ).filter(([id]) => id !== 'novel').map(([id, meta]) => ({ id, ...meta })),
       ...WAEC_SUBJECTS.filter((x) => Object.prototype.hasOwnProperty.call(learnBank, x.id) && !SUBJ[x.id]),
-      ...EXTRA_JAMB,
-    ];
+    ].filter((x) => UTME_IDS.includes(x.id));
     if (mode === 'learn') return all.filter((x) => (learnBank[x.id] || []).length > 0);
     if (mode === 'flashcard') return all.filter((x) => getDeck(x.id, examType).length > 0);
     // CBT: subjects that have questions (JAMB bank, with the WAEC bank as a safety net)
