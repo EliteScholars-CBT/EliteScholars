@@ -139,6 +139,20 @@ export default function Subjects({
     return all.filter((x) => hasQuestions(x.id));
   };
 
+  // JAMB subjects we do not have content for yet: shown dimmed as "Coming soon" so the full list is visible.
+  const JAMB_SOON = [
+    { id: 'irs', label: 'Islamic Studies', icon: '🕌', color: '#0F766E', bg: '#CCFBF1' },
+    { id: 'history', label: 'History', icon: '🏺', color: '#92400E', bg: '#FEF3C7' },
+    { id: 'yoruba', label: 'Yoruba', icon: '🗣️', color: '#7C3AED', bg: '#EDE9FE' },
+    { id: 'igbo', label: 'Igbo', icon: '🗣️', color: '#065F46', bg: '#DCFCE7' },
+    { id: 'hausa', label: 'Hausa', icon: '🗣️', color: '#1D4ED8', bg: '#DBEAFE' },
+    { id: 'fine_art', label: 'Fine Art', icon: '🎨', color: '#BE185D', bg: '#FCE7F3' },
+    { id: 'home_econs', label: 'Home Economics', icon: '🍲', color: '#B91C1C', bg: '#FEE2E2' },
+    { id: 'computer', label: 'Computer Studies', icon: '💻', color: '#334155', bg: '#E2E8F0' },
+    { id: 'civic', label: 'Civic Education', icon: '🪪', color: '#4338CA', bg: '#E0E7FF' },
+    { id: 'french', label: 'French', icon: '🇫🇷', color: '#1E40AF', bg: '#E0E7FF' },
+  ];
+
   // ── JAMB novel card (CBT and Flash). Wounds to Wings is live: tapping it opens the practice or the cards. ──
   const showNovel = mode !== 'learn';
   const novelCount = showNovel ? getJambTotalCount('novel') : 0;
@@ -249,7 +263,7 @@ export default function Subjects({
                   if (mode === 'learn') return ((gridLearn || {})[x.id] || []).length > 0; // needs study topics
                   return poolSize(examType, x.id) > 0; // CBT: hide subjects with 0 questions
                 })
-              : getJambGridSubjects();
+              : [...getJambGridSubjects(), ...(mode === 'flashcard' ? [] : JAMB_SOON.map((x) => ({ ...x, soon: true })))];
             const cardQB       = isGridExam ? gridQB : QB;
             const cardLearn    = isGridExam ? gridLearn : (JAMB_LEARN);
 
@@ -287,22 +301,23 @@ export default function Subjects({
                       <div
                         key={subj.id}
                         className="subjects-grid-card"
-                        style={{ '--subject-color': subj.color, '--subject-bg': subj.bg }}
-                        onClick={() => handleSubjectClick(subj.id)}
+                        style={{ '--subject-color': subj.color, '--subject-bg': subj.bg, ...(subj.soon ? { opacity: 0.55, cursor: 'default' } : {}) }}
+                        onClick={() => { if (!subj.soon) handleSubjectClick(subj.id); }}
+                        aria-disabled={subj.soon ? 'true' : undefined}
                       >
                         <div className="subjects-grid-icon" style={{ background: subj.bg, color: subj.color }}>
                           <EmojiIcon emoji={subj.icon} size={24} />
                         </div>
                         <div className="subjects-grid-label">{subj.label}</div>
                         <div className="subjects-grid-meta">
-                          {mode === 'learn'
+                          {subj.soon ? 'Coming soon' : mode === 'learn'
                             ? 'Study notes'
                             : qCount > 0
                               ? `${qCount} ${mode === 'flashcard' ? 'cards' : 'questions'}`
                               : 'Coming soon'}
                         </div>
                         <div className="subjects-grid-badge" style={{ background: subj.bg, color: subj.color }}>
-                          {mode === 'learn' ? 'STUDY' : mode === 'flashcard' ? 'REVISE' : 'READY'}
+                          {subj.soon ? 'SOON' : mode === 'learn' ? 'STUDY' : mode === 'flashcard' ? 'REVISE' : 'READY'}
                         </div>
                       </div>
                     );
