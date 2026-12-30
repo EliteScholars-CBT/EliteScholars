@@ -138,10 +138,11 @@ const labelFor = (k, bucket) => bucket === "hour" ? `${k.slice(11)}:00` : bucket
 // Accounts whose payments were tests: they keep their Pro, but their money is left out of revenue figures.
 const REVENUE_EXCLUDED = new Set(["makzoapps@gmail.com"]);
 const SKIP_EVENTS = "(xp_earned,quiz_complete_xp,leaderboard_view,leaderboard_filter)";
-// Events WE create (emails, pushes, reminders, signup bookkeeping, security noise) never prove a student was active.
-// Counting them made "Active students" and "busiest hours" far too high (a digest sent to 88 students made all 88 "active").
-const SYSTEM_EVENT = /(_sent|_warned|_shown)$|^(register|signup_|reminder_|cron_|admin_|security_|notif_sync|push_shown|digest_|partner_|sales_|merchant_)/;
-const isStudentAction = (type) => !!type && !SYSTEM_EVENT.test(String(type)) || /^(digest_click|nudge_click|push_open)$/.test(String(type));
+// "Active" = the student has the APP open (elitescholars.site/app): session_start / session / session_end, quizzes, games, study, chat and so on.
+// Not activity: events WE create (emails, pushes, reminders, signup bookkeeping, security noise) and visits to other parts of the site
+// (blog, landing page, referral links, install banners, ads). Counting those made "Active students" far too high.
+const SYSTEM_EVENT = /(_sent|_warned|_shown|_click|_open|_opened)$|^(register|signup_|reminder_|cron_|admin_|security_|notif_|push_|nudge_|digest_|partner_|sales_|merchant_|blog_|visit_|referral_|pwa_|ad_|study_topic_opened|content_blocked|status_blocked)/;
+const isStudentAction = (type) => !!type && !SYSTEM_EVENT.test(String(type)) || /^(session_start|session_end|session)$/.test(String(type));
 const normEmail = (e) => String(e || "").trim().toLowerCase();
 
 function aggregate(rows, from, to, bucket) {
