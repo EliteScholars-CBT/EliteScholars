@@ -5,6 +5,7 @@ import adminSales from "./admin-sales.js";
 import salesSignup from "./sales-signup.js";
 import adminSalesSignups from "./admin-sales-signups.js";
 import adminAloc from "./admin-aloc.js";
+import adminAlertsMore from "./admin-alerts-more.js";
 
 const withOp = (fn, op) => (req, res) => { req.query = { ...req.query, op }; return fn(req, res); };
 
@@ -22,6 +23,7 @@ export const EXTRA_ROUTES = {
   "admin/ads-stop": withOp(ads, "admin-stop"),
   "admin/ads-settings": withOp(ads, "admin-settings"),
   "admin/aloc": adminAloc,
+  "admin/alerts": adminAlertsMore, // original bell items plus marketplace, sales, payments and crashes
   "sales/signup": salesSignup,
   "admin/sales-signups": adminSalesSignups,
   "sales/me": withOp(sales, "me"),
