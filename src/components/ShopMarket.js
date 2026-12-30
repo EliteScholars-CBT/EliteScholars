@@ -1,6 +1,6 @@
 // Marketplace pieces shown inside the Shop (the public /shop page and the in-app Elite Shop),
 // so books, the marketplace and order tracking all live in one place.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getSessionToken } from '../utils/sessionFetch';
 import { STAGES, LABEL } from './OrderTrack';
@@ -9,12 +9,36 @@ import '../styles/shop-market.css';
 const naira = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`;
 const getJson = (route, qs = '') => fetch(`/api/data?route=${route}${qs}`).then((r) => r.json()).catch(() => ({ success: false }));
 
+const TAB_LIST = [['shop-books', 'Study books'], ['shop-market', 'Marketplace'], ['shop-orders', 'My orders & tracking']];
+
+// Pills that scroll to their section (smoothly, also inside the app's own scroll area) and show which one you are on.
 export function ShopTabs() {
+  const ref = useRef(null);
+  const [on, setOn] = useState('shop-books');
+  const [pub, setPub] = useState(false);
+  useEffect(() => { if (ref.current) setPub(!!ref.current.closest('.shp-main')); }, []);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const els = TAB_LIST.map(([id]) => document.getElementById(id)).filter(Boolean);
+    if (!els.length) return undefined;
+    const seen = {};
+    const io = new IntersectionObserver((es) => {
+      es.forEach((e) => { seen[e.target.id] = e.isIntersecting ? e.boundingClientRect.top : null; });
+      const vis = Object.entries(seen).filter(([, t]) => t !== null).sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
+      if (vis.length) setOn(vis[0][0]);
+    }, { rootMargin: '-20% 0px -55% 0px' });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  const go = (e, id) => {
+    e.preventDefault();
+    const el = document.getElementById(id);
+    setOn(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   return (
-    <div className="shm-tabs" role="navigation" aria-label="Shop sections">
-      <a href="#shop-books" className="on">Study books</a>
-      <a href="#shop-market">Marketplace</a>
-      <a href="#shop-orders">My orders &amp; tracking</a>
+    <div ref={ref} className={`shm-tabs ${pub ? 'shm-pub' : 'shm-app'}`} role="navigation" aria-label="Shop sections">
+      {TAB_LIST.map(([id, label]) => <a key={id} href={`#${id}`} className={on === id ? 'on' : ''} aria-current={on === id ? 'true' : undefined} onClick={(e) => go(e, id)}>{label}</a>)}
     </div>
   );
 }

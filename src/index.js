@@ -13,7 +13,10 @@ import { lazyRetry, prefetchWhenIdle, RouteFallback, RouteBoundary } from './uti
 import { installNetworkRecovery } from './utils/networkRecover';
 import './styles/admin-bg.css';
 import './styles/toasts.css';
+import './styles/dialogs.css';
+import { installNativeDialogs } from './utils/nativeDialogs';
 
+installNativeDialogs();
 installLoginPersistence();
 installSessionFetch();
 installContentGuard();

@@ -117,11 +117,8 @@ export default function Book3D({ book, size = 240, interactive = true, auto = tr
               <span className="b3d-spine-t">{book.title.replace(/: Study Guide$/, '')}</span>
               <span className="b3d-spine-m">ELITE SCHOLARS</span>
             </div>
-            {/* fore-edge with subject tabs */}
+            {/* fore-edge: plain white page block (no coloured tabs) */}
             <div className="b3d-face b3d-edge">
-              {subjects.map((s, i) => (
-                <div key={s} className="b3d-tab" style={{ height: `${bandH}%`, background: colorFor(s, i) }} title={s}><span>{codeFor(s)}</span></div>
-              ))}
             </div>
             <div className="b3d-face b3d-top" /><div className="b3d-face b3d-bottom" />
             {/* first page (visible when the cover is open) */}

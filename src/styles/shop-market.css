@@ -31,3 +31,12 @@
 .shm-dots li.done i, .shm-dots li.now i { background: #7c3aed; }
 .shm-dots li.done::before, .shm-dots li.now::before { background: #7c3aed; }
 .shm-dots li.now i { box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.25); }
+
+/* Pill colours that stay readable on every background (the old pills inherited text colour and vanished in dark mode). */
+.shm-tabs a { cursor: pointer; transition: background .15s, color .15s; }
+.shm-tabs.shm-pub a { color: #3b2a66; background: rgba(109, 40, 217, 0.08); border-color: rgba(109, 40, 217, 0.25); }
+.shm-tabs.shm-app a { color: #ece7ff; background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.24); }
+body.light-mode .shm-tabs.shm-app a { color: #3b2a66; background: rgba(109, 40, 217, 0.08); border-color: rgba(109, 40, 217, 0.25); }
+.shm-tabs a:hover { background: rgba(124, 58, 237, 0.22); }
+.shm-tabs a.on, body.light-mode .shm-tabs.shm-app a.on, .shm-tabs.shm-pub a.on { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+#shop-books { scroll-margin-top: 70px; }
