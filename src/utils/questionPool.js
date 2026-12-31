@@ -3,7 +3,7 @@
 // Used by Quiz.js (to build the 20-question round) and Subjects.js (to hide
 // subjects with 0 questions and to show the same count the quiz really has).
 // ============================================================================
-import { QB } from '../data/jamb';
+import { QB, JAMB_LEARN } from '../data/jamb';
 import { WAEC_SUBJECTS, WAEC_QB, WAEC_LEARN } from '../data/waec/index';
 import { NECO_SUBJECTS, NECO_QB } from '../data/neco/index';
 import { GST_SUBJECTS, GST_QB, GST_LEARN } from '../data/gst/index';
@@ -41,7 +41,8 @@ export function getQuestionPool(examType, subjectId) {
     ];
   } else {
     // JAMB: its own bank, with WAEC as a safety net.
-    sources = [QB[subjectId] || [], WAEC_QB[subjectId] || []];
+    // (the bulk of the WAEC questions live inside the WAEC learn topics, so those are included too)
+    sources = [QB[subjectId] || [], topicQs(JAMB_LEARN, subjectId), WAEC_QB[subjectId] || [], topicQs(WAEC_LEARN, subjectId)];
   }
 
   const seen = new Set();

@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Analytics, Inventory, Chart, Bell, ThemeSwitch, buildNotifs, LOW_STOCK } from '../components/MerchantExtras';
 import { Orders, Reviews, Payouts, Settings } from '../components/MerchantTabs2';
+import MerchantGuides from '../components/MerchantGuides';
 import { Ic, naira, dt, dtt, Stars, getToken, setToken, mcall, putFile, useToast } from '../utils/mkui';
 import '../styles/merchant.css';
 
@@ -126,6 +127,7 @@ export default function MerchantDash() {
           {tab === 'reviews' && <Reviews d={d} act={act} />}
           {tab === 'payouts' && <Payouts d={d} act={act} go={setTab} />}
           {tab === 'settings' && <Settings d={d} act={act} />}
+          <MerchantGuides tab={tab} merchantId={m.id} rate={m.rate} />
         </main>
       </div>
       {form && <ListingForm initial={form} meta={d.meta} token={token} onClose={() => setForm(null)} onSaved={load} toast={toast} />}
