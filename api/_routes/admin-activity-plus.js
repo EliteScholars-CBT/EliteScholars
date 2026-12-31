@@ -2,7 +2,7 @@
 // squad NUMBERS only (never chat text): totals, today's messages, busiest squads, per-squad sizes.
 // With ?wa=1 it returns WhatsApp Channel tap counts and the latest taps.
 // With ?contact=list / ?contact=act it serves the contact-page messages.
-import adminOps from "./admin-ops.js";
+import adminActivityMerchants from "./admin-activity-merchants.js";
 import { adminFromToken } from "./admin.js";
 import { sendOk, sendErr, setCors, readBody } from "../_helpers/response.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
@@ -10,7 +10,7 @@ import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 export default async function handler(req, res) {
   const wantSquads = String(req.query.squads || "") === "1", wantWa = String(req.query.wa || "") === "1";
   const contactOp = String(req.query.contact || "");
-  if (!wantSquads && !wantWa && !contactOp) return adminOps(req, res);
+  if (!wantSquads && !wantWa && !contactOp) return adminActivityMerchants(req, res);
   setCors(res);
   res.setHeader("Cache-Control", "no-store");
   const who = adminFromToken((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
