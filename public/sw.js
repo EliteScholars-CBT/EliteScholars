@@ -5,7 +5,7 @@
 // full design. Hashed build files never change, so they are served from the cache first. Pages use the network
 // when it answers quickly and the saved copy when it does not (slow or no data). Bump CACHE_VERSION when you
 // change this file.
-const CACHE_VERSION = 'v16';
+const CACHE_VERSION = 'v17';
 const CACHE_NAME  = 'elitescholars-' + CACHE_VERSION;
 const RUNTIME     = 'elitescholars-runtime-' + CACHE_VERSION;   // images, fonts and anything else seen while online
 const SHELL = ['/', '/index.html', '/app', '/manifest.json', '/favicon.ico', '/android-chrome-192x192.png', '/android-chrome-512x512.png', '/apple-touch-icon.png', '/premium.png'];

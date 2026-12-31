@@ -15,8 +15,10 @@ import './styles/admin-bg.css';
 import './styles/toasts.css';
 import './styles/dialogs.css';
 import { installNativeDialogs } from './utils/nativeDialogs';
+import { installLoadRescue } from './utils/loadRescue';
 
 installNativeDialogs();
+installLoadRescue();
 installLoginPersistence();
 installSessionFetch();
 installContentGuard();
