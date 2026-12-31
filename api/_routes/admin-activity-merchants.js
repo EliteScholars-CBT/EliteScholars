@@ -3,6 +3,7 @@
 import adminOps from "./admin-ops.js";
 import { getSupabase, supabaseEnabled } from "../_helpers/supabase.js";
 import { resolvePeriod } from "../_helpers/periods.js";
+import { adminFromToken } from "./admin.js";
 
 const LABEL = {
   signup: "Signed up as a merchant", login: "Logged in to the merchant dashboard", profile: "Updated the business profile", bank: "Saved bank details",
@@ -16,7 +17,32 @@ const SKIP = new Set(["checkout_started", "review"]); // those are students acti
 
 const humanise = (a) => String(a).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
+// Hover card data for one merchant (?merchant=<id>). Never returns bank details or password data.
+async function merchantCard(req, res) {
+  const who = adminFromToken((req.headers.authorization || "").replace(/^Bearer\s+/i, ""));
+  if (!who) return res.status(401).json({ success: false, error: "auth" });
+  const id = String(req.query.merchant || "").replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!id || !supabaseEnabled()) return res.status(200).json({ success: false, error: "Not found." });
+  const sb = getSupabase();
+  const { data: m } = await sb.from("merchants").select("id,email,business_name,owner_name,phone,category,status,commission_rate,last_login,created_at").eq("id", id).maybeSingle();
+  if (!m) return res.status(200).json({ success: false, error: "Merchant not found." });
+  const [{ data: ls }, { data: os }, { data: lg }] = await Promise.all([
+    sb.from("market_listings").select("status").eq("merchant_id", id).limit(500),
+    sb.from("market_orders").select("amount,net,status").eq("merchant_id", id).limit(2000),
+    sb.from("market_log").select("action,detail,created_at").eq("merchant_id", id).order("created_at", { ascending: false }).limit(3),
+  ]);
+  const byStatus = {};
+  for (const l of ls || []) byStatus[l.status] = (byStatus[l.status] || 0) + 1;
+  const paid = (os || []).filter((o) => o.status === "paid");
+  return res.status(200).json({ success: true, merchant: {
+    ...m, listings: byStatus, listingCount: (ls || []).length, orders: paid.length,
+    gross: paid.reduce((a, o) => a + Number(o.amount || 0), 0), net: paid.reduce((a, o) => a + Number(o.net || 0), 0),
+    recent: (lg || []).map((r) => ({ at: r.created_at, text: `${LABEL[r.action] || humanise(r.action)}${r.detail ? ` — ${String(r.detail).slice(0, 80)}` : ""}` })),
+  } });
+}
+
 export default async function handler(req, res) {
+  if (req.query && req.query.merchant) return merchantCard(req, res);
   const cap = { code: 200, body: null, headers: {} };
   const proxy = {
     setHeader: (k, v) => { cap.headers[k] = v; },
@@ -52,7 +78,7 @@ export default async function handler(req, res) {
       if (needle && !`${who} ${m.email || ""} ${r.actor || ""}`.toLowerCase().includes(needle)) continue;
       const t = String(r.action).startsWith("merchant_") ? r.action : `merchant_${r.action}`;
       if (type && type !== "merchant" && type !== t) continue;
-      mine.push({ at: r.created_at, email: null, who, kind: "event", type: t, text: `${LABEL[r.action] || humanise(r.action)}${r.detail ? ` — ${String(r.detail).slice(0, 140)}` : ""}` });
+      mine.push({ at: r.created_at, email: r.merchant_id ? `merchant:${r.merchant_id}` : null, who, kind: "event", type: t, text: `${LABEL[r.action] || humanise(r.action)}${r.detail ? ` — ${String(r.detail).slice(0, 140)}` : ""}` });
     }
     // Logins: the merchant's latest login time (one line per merchant, it is the last visit in the period)
     if (!type || type === "merchant" || type === "merchant_login") {
@@ -62,7 +88,7 @@ export default async function handler(req, res) {
       for (const m of lg || []) {
         const who = `${m.business_name || "A merchant"} (merchant)`;
         if (needle && !`${who} ${m.email || ""}`.toLowerCase().includes(needle)) continue;
-        mine.push({ at: m.last_login, email: null, who, kind: "event", type: "merchant_login", text: "Logged in to the merchant dashboard" });
+        mine.push({ at: m.last_login, email: `merchant:${m.id}`, who, kind: "event", type: "merchant_login", text: "Logged in to the merchant dashboard" });
       }
     }
     if (!mine.length) return send(out);

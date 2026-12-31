@@ -6,6 +6,7 @@ import { makeApi, fmtDT, ago } from './adminApi';
 // The card appears after a short pause, follows no clicks, and disappears as soon as the pointer leaves.
 const cache = new Map(); // email -> { at, data }
 const W = 330;
+const money = (n) => `₦${Number(n || 0).toLocaleString('en-NG')}`;
 
 function Row({ k, v }) { return <div className="sh-row"><span>{k}</span><b>{v}</b></div>; }
 
@@ -18,6 +19,7 @@ export default function StudentHover({ email, token, children, as: Tag = 'span' 
   const [err, setErr] = useState('');
 
   useEffect(() => () => clearTimeout(timer.current), []);
+  const isM = !!email && email.startsWith('merchant:');
   if (!email) return <Tag>{children}</Tag>;
 
   const show = () => {
@@ -32,15 +34,27 @@ export default function StudentHover({ email, token, children, as: Tag = 'span' 
       const hit = cache.get(email);
       if (hit && Date.now() - hit.at < 60000) { setD(hit.data); setErr(''); return; }
       setD(null); setErr('');
-      api('student', { query: { email } }).then((r2) => { cache.set(email, { at: Date.now(), data: r2 }); setD(r2); }).catch((e) => setErr(e.message === 'auth' ? '' : (e.message || 'Could not load.')));
+      (isM ? api('activity', { query: { merchant: email.slice(9) } }) : api('student', { query: { email } })).then((r2) => { cache.set(email, { at: Date.now(), data: r2 }); setD(r2); }).catch((e) => setErr(e.message === 'auth' ? '' : (e.message || 'Could not load.')));
     }, 220);
   };
   const hide = () => { clearTimeout(timer.current); timer.current = setTimeout(() => setPos(null), 60); };
 
   const s = d && d.student;
+  const mm = isM && d && d.merchant;
   const card = pos && createPortal(
     <div className="sh-card" style={{ left: pos.left, top: pos.top, width: W, transform: pos.up ? 'translateY(-100%)' : 'none' }} role="tooltip">
-      {err ? <p className="sh-note">{err}</p> : !s ? <p className="sh-note">Loading…</p> : (<>
+      {err ? <p className="sh-note">{err}</p> : isM && d && !d.merchant ? <p className="sh-note">{d.error || 'Not found.'}</p> : mm ? (<>
+        <div className="sh-head"><b>{mm.business_name || 'Merchant'}</b><small>{mm.owner_name ? `${mm.owner_name} · ` : ''}{mm.email}</small></div>
+        <Row k="Status" v={mm.status || '—'} />
+        <Row k="Category · phone" v={`${mm.category || '—'} · ${mm.phone || '—'}`} />
+        <Row k="Commission" v={`${mm.commission_rate ?? '—'}%`} />
+        <Row k="Listings" v={`${mm.listingCount} (${Object.entries(mm.listings || {}).map(([k, v]) => `${v} ${k}`).join(', ') || 'none'})`} />
+        <Row k="Orders · sales" v={`${mm.orders} · ${money(mm.gross)}`} />
+        <Row k="Earned (net)" v={money(mm.net)} />
+        <Row k="Joined" v={fmtDT(mm.created_at)} />
+        <Row k="Last login" v={mm.last_login ? `${fmtDT(mm.last_login)} (${ago(mm.last_login)})` : '—'} />
+        {mm.recent && mm.recent.length > 0 && <div className="sh-recent"><span>Latest</span>{mm.recent.map((a, i) => <small key={i}>{ago(a.at)} · {a.text}</small>)}</div>}
+      </>) : !s ? <p className="sh-note">Loading…</p> : (<>
         <div className="sh-head"><b>{s.name || s.username || s.email}</b><small>{s.username ? `@${s.username} · ` : ''}{s.email}</small></div>
         <Row k="Plan" v={s.premium ? `${s.plan} (to ${fmtDT(s.expiresAt)})` : 'Free'} />
         <Row k="Class · exams" v={`${s.type || '—'} · ${(s.exams || []).join(', ') || '—'}`} />
