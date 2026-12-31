@@ -22,11 +22,19 @@ const SHOW = [
   { y: -30, x: 6, open: false, d: 2200 },
 ];
 const SHOW_CARD = [
-  { y: -30, x: 6, open: false, d: 1800 },
-  { y: 40, x: 4, open: false, d: 2200 },
-  { y: -26, x: 5, open: true, d: 2600 },
-  { y: -30, x: 6, open: false, d: 1800 },
+  { y: -30, x: 6, open: false, d: 1500 },
+  { y: 40, x: 4, open: false, d: 1700 },
+  { y: -8, x: 3, open: true, d: 7200 },
+  { y: -30, x: 6, open: false, d: 1500 },
 ];
+
+// What the open book shows (the cover flips open, then the pages inside change every moment or two).
+const PEEK = {
+  'jamb-key-points': { stats: [['13', 'subjects'], ['Picture', 'guides'], ['Exam', 'traps']], q: 'Which of these is a renewable source of energy?', opts: ['Coal', 'Solar power', 'Petroleum', 'Natural gas'], ans: 1 },
+  'wounds-to-wings': { stats: [['11', 'chapters'], ['434', 'questions'], ['Picture', 'guides']], q: 'Who tells the story in Wounds to Wings?', opts: ['Ade', 'Uncle Deji', 'Jerry', 'Mr Nagoma'], ans: 0 },
+};
+const DEFAULT_PEEK = { stats: [['Every', 'topic'], ['Picture', 'guides'], ['Practice', 'questions']], q: 'Test yourself as you read', opts: ['Option A', 'Option B', 'Option C', 'Option D'], ans: 1 };
+
 
 // Each book gets its own choreography (direction, order, pace, start delay) so a row of books never moves in step.
 const hashOf = (str) => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; };
@@ -51,6 +59,8 @@ export default function Book3D({ book, size = 240, interactive = true, auto = tr
   const reduce = useRef(false);
   const pause = useRef(0);
   const [dragging, setDragging] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const peek = PEEK[book.bookId || book.id] || PEEK[book.slug] || DEFAULT_PEEK;
 
   useEffect(() => { try { reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* ignore */ } }, []);
 
@@ -67,6 +77,14 @@ export default function Book3D({ book, size = 240, interactive = true, auto = tr
     timer = setTimeout(run, delay);
     return () => clearTimeout(timer);
   }, [auto, interactive, book.bookId, book.id, book.title]);
+
+  // While the book is open, the right-hand page changes every 1.6 seconds: contents, a picture guide, a practice question.
+  useEffect(() => {
+    if (!open) return undefined;
+    setSlide(0);
+    const t = setInterval(() => setSlide((n) => (n + 1) % 3), 1600);
+    return () => clearInterval(t);
+  }, [open]);
 
   const onDown = (e) => {
     if (!interactive) return;
@@ -109,7 +127,7 @@ export default function Book3D({ book, size = 240, interactive = true, auto = tr
         aria-label={`${book.title}, 3D view of the book`}
       >
         <div className="b3d-sway">
-          <div className="b3d-book" style={{ transform: `translateX(${open ? Math.round(w * (interactive ? 0.55 : 0.08)) : 0}px) rotateX(${rot.x}deg) rotateY(${rot.y}deg)`, transition: dragging ? 'transform 0.1s linear' : auto ? ease : undefined }}>
+          <div className="b3d-book" style={{ transform: `translateX(${open ? Math.round(w * (interactive ? 0.55 : 0.27)) : 0}px) scale(${open && !interactive ? 0.74 : 1}) rotateX(${rot.x}deg) rotateY(${rot.y}deg)`, transition: dragging ? 'transform 0.1s linear' : auto ? ease : undefined }}>
             {/* back cover */}
             <div className="b3d-face b3d-back" />
             {/* spine */}
@@ -123,16 +141,38 @@ export default function Book3D({ book, size = 240, interactive = true, auto = tr
             <div className="b3d-face b3d-top" /><div className="b3d-face b3d-bottom" />
             {/* first page (visible when the cover is open) */}
             <div className="b3d-face b3d-page">
-              <div className="b3d-page-in">
-                <div className="b3d-page-k">Inside this book</div>
-                <ul>
-                  {subjects.map((s, i) => <li key={s}><i style={{ background: colorFor(s, i) }} />{s}</li>)}
-                </ul>
-                <div className="b3d-page-f">Illustrated &middot; In-depth &middot; Read in the app</div>
+              <div className="b3d-page-in" key={slide}>
+                {slide === 0 && (<>
+                  <div className="b3d-page-k">Inside this book</div>
+                  <ul>
+                    {subjects.slice(0, 9).map((sub, i) => <li key={sub}><i style={{ background: colorFor(sub, i) }} />{sub}</li>)}
+                    {subjects.length > 9 && <li className="b3d-more">+ {subjects.length - 9} more</li>}
+                  </ul>
+                  <div className="b3d-page-f">Illustrated &middot; In-depth &middot; Read in the app</div>
+                </>)}
+                {slide === 1 && (<>
+                  <div className="b3d-page-k">Picture guide</div>
+                  <svg className="b3d-mini" viewBox="0 0 120 150" aria-hidden="true">
+                    <rect x="6" y="8" width="108" height="30" rx="6" fill="var(--from)" /><text x="60" y="28" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">Idea</text>
+                    <path d="M60 38 V58" stroke="var(--to)" strokeWidth="3" /><path d="M54 54 L60 62 L66 54" fill="var(--to)" />
+                    <rect x="6" y="62" width="108" height="30" rx="6" fill="var(--to)" /><text x="60" y="82" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff">Worked example</text>
+                    <path d="M60 92 V112" stroke="var(--accent)" strokeWidth="3" /><path d="M54 108 L60 116 L66 108" fill="var(--accent)" />
+                    <rect x="6" y="116" width="108" height="30" rx="6" fill="var(--accent)" /><text x="60" y="136" textAnchor="middle" fontSize="11" fontWeight="700" fill="#2b2118">Exam trap</text>
+                  </svg>
+                  <div className="b3d-page-f">Every topic comes with a diagram</div>
+                </>)}
+                {slide === 2 && (<>
+                  <div className="b3d-page-k">Try one</div>
+                  <div className="b3d-q">{peek.q}</div>
+                  <div className="b3d-opts">
+                    {peek.opts.map((o, i) => <span key={o} className={i === peek.ans ? 'ok' : ''}><b>{'ABCD'[i]}</b>{o}</span>)}
+                  </div>
+                  <div className="b3d-page-f">Practice questions with explained answers</div>
+                </>)}
               </div>
             </div>
             {/* hinged front cover */}
-            <div className="b3d-cover" style={{ transform: `translateZ(calc(var(--d) / 2)) rotateY(${open ? (interactive ? -168 : -62) : 0}deg)`, transition: auto ? ease : undefined }} onClick={toggle}>
+            <div className="b3d-cover" style={{ transform: `translateZ(calc(var(--d) / 2)) rotateY(${open ? (interactive ? -168 : -140) : 0}deg)`, transition: auto ? ease : undefined }} onClick={toggle}>
               <div className="b3d-face b3d-front">
                 <CoverArt {...cover} />
                 {cover.motif !== 'wounds' && <div className="b3d-front-in">
@@ -143,7 +183,13 @@ export default function Book3D({ book, size = 240, interactive = true, auto = tr
                 </div>}
                 <div className="b3d-gloss" />
               </div>
-              <div className="b3d-face b3d-inside" />
+              <div className="b3d-face b3d-inside">
+                <div className="b3d-inside-in">
+                  <div className="b3d-page-k">What you get</div>
+                  {peek.stats.map(([a, b2]) => <div className="b3d-stat" key={a + b2}><b>{a}</b><span>{b2}</span></div>)}
+                  <div className="b3d-inside-f">ELITE SCHOLARS</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

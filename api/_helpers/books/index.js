@@ -18,6 +18,10 @@ export const BOOK_PARTS = {
     "government": join(() => import("./jamb/government.js"), () => import("./jamb/government.2.js"), () => import("./jamb/government.3.js")),
     "literature": join(() => import("./jamb/literature.js"), () => import("./jamb/literature.2.js"), () => import("./jamb/literature.3.js")),
     "accounting": join(() => import("./jamb/accounting.js"), () => import("./jamb/accounting.2.js"), () => import("./jamb/accounting.3.js")),
+    "commerce": join(() => import("./jamb/commerce.js"), () => import("./jamb/commerce.2.js"), () => import("./jamb/commerce.3.js")),
+    "geography": join(() => import("./jamb/geography.js"), () => import("./jamb/geography.2.js"), () => import("./jamb/geography.3.js")),
+    "crs": join(() => import("./jamb/crs.js"), () => import("./jamb/crs.2.js"), () => import("./jamb/crs.3.js")),
+    "agric_science": join(() => import("./jamb/agric_science.js"), () => import("./jamb/agric_science.2.js"), () => import("./jamb/agric_science.3.js")),
   },
   "wounds-to-wings": {
     "wounds-to-wings": join(() => import("./novels/wounds-to-wings.js"), () => import("./novels/wounds-to-wings.2.js")),

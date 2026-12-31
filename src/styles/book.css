@@ -250,3 +250,21 @@
 /* Picture under the chapter title, so a chapter never opens on bare white. */
 .bk-hero { margin: -22px -22px 22px; line-height: 0; }
 .bk-hero svg { display: block; width: 100%; height: auto; max-height: 260px; }
+
+/* Pages inside the open book. */
+.b3d-page-in { animation: b3d-pg 0.45s ease both; }
+@keyframes b3d-pg { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+.b3d-more { color: #8a7a66; font-style: italic; }
+.b3d-mini { width: 62%; margin: 0 auto; display: block; }
+.b3d-q { font: 700 calc(var(--w) * 0.058) / 1.25 Georgia, serif; margin-bottom: 7%; }
+.b3d-opts { display: flex; flex-direction: column; gap: calc(var(--h) * 0.014); }
+.b3d-opts span { display: flex; align-items: center; gap: 6px; font: 600 calc(var(--w) * 0.05) system-ui, sans-serif; padding: 3px 6px; border-radius: 6px; border: 1px solid #e8dcc2; background: rgba(255, 255, 255, 0.6); }
+.b3d-opts span b { width: calc(var(--w) * 0.075); height: calc(var(--w) * 0.075); border-radius: 50%; background: #e8dcc2; display: inline-flex; align-items: center; justify-content: center; font-size: calc(var(--w) * 0.045); flex: none; }
+.b3d-opts span.ok { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+.b3d-opts span.ok b { background: #16a34a; color: #fff; }
+.b3d-inside-in { position: absolute; inset: 0; padding: 12% 10% 8% 12%; display: flex; flex-direction: column; color: #2b2118; }
+.b3d-stat { display: flex; flex-direction: column; margin-bottom: 8%; }
+.b3d-stat b { font: 800 calc(var(--w) * 0.14) / 1 Georgia, serif; color: var(--from); }
+.b3d-stat span { font: 700 calc(var(--w) * 0.05) system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: #8a7a66; }
+.b3d-inside-f { margin-top: auto; font: 800 calc(var(--w) * 0.035) system-ui, sans-serif; letter-spacing: 0.3em; color: var(--to); }
+.b3d-page { overflow: hidden; }
