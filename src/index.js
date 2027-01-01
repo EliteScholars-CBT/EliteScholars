@@ -9,6 +9,7 @@ import { installSessionFetch } from './utils/sessionFetch';
 import { installLoginPersistence } from './utils/persistLogin';
 import { installContentGuard } from './utils/contentGuard';
 import { applyDataSaver } from './utils/dataSaver';
+import { installMetaPixel } from './utils/metaPixel';
 import { lazyRetry, prefetchWhenIdle, RouteFallback, RouteBoundary } from './utils/lazyRetry';
 import { installNetworkRecovery } from './utils/networkRecover';
 import './styles/admin-bg.css';
@@ -19,6 +20,7 @@ import { installLoadRescue } from './utils/loadRescue';
 
 installNativeDialogs();
 installLoadRescue();
+installMetaPixel();
 installLoginPersistence();
 installSessionFetch();
 installContentGuard();

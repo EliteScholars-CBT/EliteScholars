@@ -1,3 +1,4 @@
+import { trackSignup } from './metaPixel';
 // ============================================================================
 // referral.js — referral codes, 60-day attribution, and analytics sends.
 //
@@ -109,6 +110,7 @@ export function sendAnalytics(event, data = {}) {
 }
 
 export function sendReferralSignup(email, referredByCode) {
+  trackSignup(); // Meta Pixel: count this signup for ad measurement (no personal data sent)
   if (!referredByCode) return;
   sendAnalytics('referral_signup', { email: (email || '').toLowerCase().trim(), referred_by: referredByCode });
 }
