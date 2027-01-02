@@ -11,6 +11,21 @@ import '../styles/sitepages.css';
 export default function SiteShell({ eyebrow, title, intro, updated, wide, children }) {
   const navigate = useNavigate();
   const fromApp = !!useLocation().state?.fromApp;
+  // Search-friendly page title + description (Google reads these for the results listing).
+  useEffect(() => {
+    const TITLES = {
+      'About us': 'About EliteScholars | Free Exam Prep for Nigerian Students',
+      'Contact us': 'Contact EliteScholars | Talk to Our Team',
+      'For schools': 'EliteScholars for Schools | Class Dashboard, Assignments & Mock Exams',
+      'For tutorial & JAMB centres': 'EliteScholars for Tutorial & JAMB Centres | Practice & Mock Exams',
+    };
+    const prevTitle = document.title;
+    const meta = document.querySelector('meta[name="description"]');
+    const prevDesc = meta ? meta.getAttribute('content') : null;
+    document.title = TITLES[eyebrow] || `${title} | EliteScholars`;
+    if (meta && intro) meta.setAttribute('content', intro);
+    return () => { document.title = prevTitle; if (meta && prevDesc !== null) meta.setAttribute('content', prevDesc); };
+  }, [eyebrow, title, intro]);
   useEffect(() => {
     const id = (window.location.hash || '').slice(1);
     if (!id) { window.scrollTo(0, 0); return; }
