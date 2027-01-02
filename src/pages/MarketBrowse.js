@@ -72,11 +72,6 @@ export default function MarketBrowse() {
         <span className="ic"><MkIcon n={x.id} size={24} /></span><span><b>{x.label}</b><small>{x.tag}</small></span>
       </button>))}</div>
 
-    <div className="mkx-trust">
-      <div><span className="ti"><MkIcon n="shield" /></span><p style={{ margin: 0 }}><b>Checked before it goes live</b><span>Our team reviews every seller and every listing.</span></p></div>
-      <div><span className="ti"><MkIcon n="lock" /></span><p style={{ margin: 0 }}><b>You pay Elite Scholars</b><span>Secure payment. The seller is paid after you receive your order.</span></p></div>
-      <div><span className="ti"><MkIcon n="star" /></span><p style={{ margin: 0 }}><b>Real student ratings</b><span>Only buyers who received an order can leave a review.</span></p></div>
-    </div>
 
     <div className="mkx-h" ref={results}><div><h2>{cat || (g ? g.label : q ? 'Search results' : 'Everything on the marketplace')}</h2><p>{items === null ? 'Loading…' : `${shown.length} ${shown.length === 1 ? 'listing' : 'listings'}`}</p></div></div>
     <div className="mkx-bar">
