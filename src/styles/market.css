@@ -177,4 +177,14 @@
   .mkx-tile .ic { width: 38px; height: 38px; border-radius: 12px; }
   .mkx-tile b { font-size: 14.5px; }
   .mkx-tile small { font-size: 11.5px; }
+  /* shop items: two per row, compact */
+  .mkx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mkx-card { border-radius: 16px; }
+  .mkx-body { padding: 10px 10px 12px; gap: 5px; }
+  .mkx-body h4 { font-size: 13px; }
+  .mkx-body .cat { font-size: 10px; }
+  .mkx-by { font-size: 11px; }
+  .mkx-foot { flex-wrap: wrap; gap: 4px; } .mkx-foot .mk-price { font-size: 15px; }
+  .mkx-badge { left: 7px; top: 7px; padding: 3px 8px; font-size: 10px; }
+  .mkx-img svg { width: 40px; height: 40px; }
 }

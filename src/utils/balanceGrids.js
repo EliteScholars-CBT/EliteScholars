@@ -5,6 +5,7 @@ const GRIDS = {
   '.mkx-grid': 236, '.mkx-tiles': 210, '.mkx-trust': 230, '.mkx-flow': 210, '.mkx-cover': 250, '.mkx-perks': 240,
   '.mk-grid': 230, '.mk-kpis': 190, '.mk-listings': 260, '.mkm-grid': 240,
 };
+const PHONE_TWO = ['.mkx-grid', '.mkx-tiles'];
 const SEL = Object.keys(GRIDS).join(',');
 // grids whose short last row is centred instead of left-aligned
 const CENTER = ['.mkx-tiles', '.mkx-cover', '.mkx-trust', '.mkx-flow', '.mkx-perks'];
@@ -28,7 +29,9 @@ function fix(g) {
   const w = g.clientWidth;
   if (!key || !n || !w) return;
   const gap = parseFloat(cs.columnGap) || 14;
-  const cols = pickCols(n, w, gap, GRIDS[key]);
+  // phones: shop items and category cards are always two per row
+  const phone = window.innerWidth <= 640 && PHONE_TWO.includes(key);
+  const cols = phone ? Math.min(2, n) : pickCols(n, w, gap, GRIDS[key]);
   const kids = Array.from(g.children);
   const rem = n % cols;
   const centre = rem > 0 && cols > 1 && CENTER.some((s) => g.matches(s));

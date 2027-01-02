@@ -8,7 +8,6 @@ import { adInterests, guessExam, noteShopInterest, trackMerchantAd } from '../ut
 const get = (route, qs = '') => fetch(`/api/data?route=${route}${qs}`).then((r) => r.json()).catch(() => ({ success: false, error: 'Network problem. Check your connection and try again.' }));
 const TYPE = { digital: 'Digital', service: 'Service', physical: 'Physical' };
 
-const QUICK = [['CV writing', 'career', 'CV & resume writing'], ['Clothes', 'fashion', ''], ['Phones & gadgets', 'tech', ''], ['Logos & design', 'creative', ''], ['Past questions', 'study', 'Past questions'], ['Hostel essentials', 'campus', 'Hostel & room essentials']];
 
 // A sponsored card can carry up to 3 pictures that take turns.
 function RotImg({ src, extra }) {
@@ -61,7 +60,6 @@ export default function MarketBrowse() {
         <input placeholder="Search for anything, e.g. CV, sneakers, laptop bag" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the marketplace" />
         <button type="submit"><MkIcon n="search" size={18} /><span>Search</span></button>
       </form>
-      <div className="mkx-quick rise d4">{QUICK.map(([l, gid, c]) => <button key={l} type="button" onClick={() => pick(gid, c)}>{l}</button>)}</div>
     </header>
 
     <div className="mkx-ticker" aria-hidden="true"><div className="mkx-ticker-in">{ticker.map((c, i) => <span key={i}><MkIcon n={groupOf(c).id} size={15} />{c}</span>)}</div></div>
