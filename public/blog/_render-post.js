@@ -19,11 +19,15 @@
 
   var contentWithAds = BlogEngine.injectAdsIntoContent(post.content);
 
-  var otherPosts = BLOG_POSTS.filter(function(p){ return p.id !== post.id && BlogEngine.isLive(p); }).slice(0,2);
+  var otherPosts = [];
+  if (post.relatedIds && post.relatedIds.length) {
+    post.relatedIds.forEach(function(id){ var q = BLOG_POSTS.find(function(x){ return x.id === id; }); if (q && BlogEngine.isLive(q)) otherPosts.push(q); });
+  }
+  if (!otherPosts.length) otherPosts = BLOG_POSTS.filter(function(p){ return p.id !== post.id && BlogEngine.isLive(p); }).slice(0,4);
 
   var relatedHtml = '';
   if (otherPosts.length > 0) {
-    relatedHtml = '<div class="blog-related"><div class="blog-related-title">More from EliteScholars</div><div class="blog-related-grid">' +
+    relatedHtml = '<div class="blog-related"><div class="blog-related-title">Keep learning</div><div class="blog-related-grid">' +
       otherPosts.map(function(rp) {
         var rs = BlogEngine.getCategoryStyle(rp.category);
         var href = '../' + rp.category + '/' + rp.id + '.html';
@@ -81,9 +85,9 @@
           '<p class="es-disclosure">Disclosure: EliteScholars shows advertising and some sponsored or partner links to keep the app free. See our <a href="/app/privacy#ads">advertising policy</a>.</p>' +
           '<div class="blog-tags">' + post.tags.map(function(t){ return '<span class="blog-tag">' + t + '</span>'; }).join('') + '</div>' +
           '<div class="blog-cta-box">' +
-            '<h3>Practice What You Just Learned 🔥</h3>' +
-            '<p>Free CBT — JAMB, WAEC, NECO and GST. No signup, no paywall.</p>' +
-            '<a href="../../" class="blog-cta-btn">Start Practising Free &rarr;</a>' +
+            '<h3>' + (post.practiseLabel ? 'Practise ' + post.practiseLabel + ' questions now' : 'Practise what you just learned') + '</h3>' +
+            '<p>' + (post.practiseLabel ? 'Exam-style ' + post.practiseLabel + ' questions with a clear explanation for every answer. Free to start.' : 'Exam-style JAMB, WAEC, NECO and GST questions with a clear explanation for every answer. Free to start.') + '</p>' +
+            '<a href="/app?utm_source=blog&utm_medium=article&utm_campaign=' + post.id.slice(0, 40) + '" class="blog-cta-btn">Practise free &rarr;</a>' +
           '</div>' +
           '<div class="blog-share">' +
             '<div class="blog-share-title">Found this helpful? Share it 👇</div>' +
