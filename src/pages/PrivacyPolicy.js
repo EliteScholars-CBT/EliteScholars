@@ -5,7 +5,7 @@ const TOC = [['collect', 'What we collect'], ['use', 'How we use it'], ['storage
 
 export default function PrivacyPolicy() {
   return (
-    <SiteShell eyebrow="Legal" title="Privacy Policy" intro="Plain-language explanation of what EliteScholars collects, why, and the choices you have." updated="October 2026">
+    <SiteShell eyebrow="Legal" title="Privacy Policy" intro="Plain-language explanation of what EliteScholars collects, why, and the choices you have." updated="January 2027">
       <section className="sp-card"><div className="sp-toc">{TOC.map(([id, l]) => <a key={id} href={'#' + id}>{l}</a>)}</div></section>
 
       <section className="sp-card" id="collect">
@@ -56,13 +56,14 @@ export default function PrivacyPolicy() {
           <li><strong>Our own ads:</strong> promotions for EliteScholars, such as Pro or our WhatsApp Channel. These need no third-party cookies.</li>
           <li><strong>Third-party ads:</strong> served by advertising partners such as Adsterra. These partners may use cookies or similar technologies and may collect your IP address, device and browsing information to show and measure ads.</li>
         </ul>
+        <p><strong>Meta (Facebook and Instagram) advertising:</strong> we advertise EliteScholars on Meta platforms, including WhatsApp Status, Facebook and Instagram. To measure how well those ads work, our public website and app pages use the Meta Pixel, a small piece of code from Meta Platforms. It can set cookies and send Meta information such as your IP address, browser and device details, the pages you visit, and the fact that you created an account. We do not send Meta your name, email address, password, quiz answers or payment details, and the Pixel is not loaded on our admin, merchant, sales or partner pages. Meta may use this information to measure our ads and show our ads to people with similar interests, under its own privacy policy. You can manage ad preferences in your Facebook or Instagram settings, block third-party cookies in your browser, or contact us to ask questions about this.</p>
         <p><strong>Your choice:</strong> where a cookie choice banner is shown, your selection is respected and can be changed from the blog footer. You can also limit ad tracking through your browser settings, by blocking third-party cookies, or by enabling the Global Privacy Control signal, which we honour by showing only our own ads.</p>
         <p>Sponsored links carry <code>rel="sponsored nofollow"</code>. We never ask you to click ads, and ads are not shown inside the practice app's quizzes. Please read your ad partner's own privacy policy for how they handle data.</p>
       </section>
 
       <section className="sp-card" id="cookies">
         <h2>6. Cookies &amp; local storage</h2>
-        <p>We use essential storage (cookies and localStorage) to keep you signed in and remember settings. Advertising cookies may be set by our ad partners on the blog.</p>
+        <p>We use essential storage (cookies and localStorage) to keep you signed in and remember settings. Advertising cookies may be set by our ad partners on the blog, and by Meta through the Meta Pixel, as described in section 5.</p>
       </section>
 
       <section className="sp-card" id="children">
