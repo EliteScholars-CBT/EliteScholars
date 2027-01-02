@@ -6,6 +6,8 @@ import { MkIcon, GROUPS, ALL_CATEGORIES, groupOf } from '../utils/mkcats';
 import { adInterests, guessExam, noteShopInterest, trackMerchantAd } from '../utils/adTargeting';
 
 const get = (route, qs = '') => fetch(`/api/data?route=${route}${qs}`).then((r) => r.json()).catch(() => ({ success: false, error: 'Network problem. Check your connection and try again.' }));
+// The seller call-to-action: shown after the first 12 listings and again at the bottom.
+const SellCta = ({ inline }) => <div className={`mkx-sell${inline ? ' inline' : ''}`} data-full="1"><div><h3>Have something students want?</h3><p>Open a free shop on Elite Scholars. You keep 90% of every sale.</p></div><Link className="mk-btn" to="/merchants">Become a seller</Link></div>;
 const TYPE = { digital: 'Digital', service: 'Service', physical: 'Physical' };
 
 
@@ -81,16 +83,16 @@ export default function MarketBrowse() {
 
     {items === null ? <div className="mkx-grid">{[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <div key={k} className="mkx-skel" />)}</div>
       : shown.length ? <div className="mkx-grid">{shown.map((i, k) => { const gr = groupOf(i.category); const top = i.rating >= 4.5 && i.ratingCount >= 3; return (
-        <Link key={i.id} to={`/market/${i.id}`} className="mkx-card" onClick={() => { if (i.sponsored && i.adId) trackMerchantAd(i.adId, 'click', 'market'); }} style={{ '--a': gr.from, '--b': gr.to, animationDelay: `${Math.min(k, 12) * 45}ms` }}>
+        <React.Fragment key={i.id}><Link to={`/market/${i.id}`} className="mkx-card" onClick={() => { if (i.sponsored && i.adId) trackMerchantAd(i.adId, 'click', 'market'); }} style={{ '--a': gr.from, '--b': gr.to, animationDelay: `${Math.min(k, 12) * 45}ms` }}>
           <div className="mkx-img">{i.image || (i.adImages && i.adImages.length) ? <RotImg src={i.image} extra={i.adImages} /> : <MkIcon n={gr.id} size={54} />}
             <span className={`mkx-badge ${top || i.sponsored ? 'gold' : ''}`}>{i.sponsored ? 'Sponsored' : top ? 'Top rated' : TYPE[i.type]}</span>{!i.inStock && <span className="mkx-badge out">Sold out</span>}</div>
           <div className="mkx-body"><span className="cat">{i.category}</span><h4>{i.title}</h4>
             <div className="mkx-by">{i.merchant && i.merchant.name}</div><Stars v={i.rating} count={i.ratingCount} />
             <div className="mkx-foot"><span className="mk-price">{naira(i.price)}</span><span className="mk-chip">{TYPE[i.type]}</span></div></div>
-        </Link>); })}</div>
+        </Link>{k === 11 && shown.length > 12 && <SellCta inline />}</React.Fragment>); })}</div>
       : filtering ? <div className="mkx-empty"><div className="eic"><MkIcon n="search" size={28} /></div><h3>Nothing here yet</h3><p>No listings match what you picked. Try another category or clear the filters.</p><button type="button" className="mk-btn" onClick={() => { setQ(''); setType(''); setGroup(''); setCat(''); }}>Clear filters</button></div>
       : <div className="mkx-empty"><div className="eic"><MkIcon n="store" size={30} /></div><h3>The first shops are opening soon</h3><p>Sellers are setting up their listings right now. Clothes, gadgets, CVs, designs and study materials will show up here as soon as our team approves them.</p><Link className="mk-btn" to="/merchants">Open your own shop</Link></div>}
 
-    <div className="mkx-sell"><div><h3>Have something students want?</h3><p>Open a free shop on Elite Scholars. You keep 90% of every sale.</p></div><Link className="mk-btn" to="/merchants">Become a seller</Link></div>
+    <SellCta />
   </>);
 }

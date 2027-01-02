@@ -25,14 +25,16 @@ function fix(g) {
   const cs = window.getComputedStyle(g);
   if (cs.display !== 'grid') return;
   const key = Object.keys(GRIDS).find((s) => g.matches(s));
-  const n = g.children.length;
+  const full = Array.from(g.children).filter((k) => k.hasAttribute('data-full'));
+  const n = g.children.length - full.length;
   const w = g.clientWidth;
   if (!key || !n || !w) return;
   const gap = parseFloat(cs.columnGap) || 14;
   // phones: shop items and category cards are always two per row
   const phone = window.innerWidth <= 640 && PHONE_TWO.includes(key);
   const cols = phone ? Math.min(2, n) : pickCols(n, w, gap, GRIDS[key]);
-  const kids = Array.from(g.children);
+  full.forEach((k) => { if (k.style.gridColumn !== '1 / -1') k.style.gridColumn = '1 / -1'; });
+  const kids = Array.from(g.children).filter((k) => !k.hasAttribute('data-full'));
   const rem = n % cols;
   const centre = rem > 0 && cols > 1 && CENTER.some((s) => g.matches(s));
   const val = centre ? `repeat(${cols * 2}, minmax(0, 1fr))` : `repeat(${cols}, minmax(0, 1fr))`;
